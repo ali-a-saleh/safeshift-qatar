@@ -12,7 +12,7 @@ Every value below came from a live request; nothing is estimated.
 | Open-Meteo multi-point | same, comma-separated coordinates | OK: 3 locations in one request | Lets the whole Qatar grid load in a few requests |
 | METAR (NOAA Aviation Weather Center) | `aviationweather.gov/api/data/metar` | OK: OTHH hourly, OTBD half-hourly | Ground-truth temperature, dew point and wind |
 | Qatar Open Data Portal | `data.gov.qa/api/explore/v2.1` | OK: 2,279 datasets | Includes monthly weather data for Doha International Airport and labour statistics |
-| WAQI | `api.waqi.info` | Not yet tested | Needs a free personal token |
+| WAQI | `api.waqi.info` | Token stored as the `WAQI_TOKEN` Actions secret | Live AQI from the nearest Doha station |
 
 ## Licences
 
