@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import TypeVar
+
+T = TypeVar("T")
 
 # Approximate bounding box of mainland Qatar (degrees).
 QATAR_BBOX = (24.40, 50.70, 26.20, 51.70)  # (south, west, north, east)
@@ -37,7 +40,7 @@ def qatar_grid(step_deg: float = 0.1) -> list[GridPoint]:
     return points
 
 
-def chunked(points: list[GridPoint], size: int) -> list[list[GridPoint]]:
+def chunked[T](points: list[T], size: int) -> list[list[T]]:
     """Split points into batches; Open-Meteo accepts many coordinates per request."""
     if size < 1:
         raise ValueError("size must be positive")

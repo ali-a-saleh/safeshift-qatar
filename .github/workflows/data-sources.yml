@@ -1,7 +1,8 @@
 name: Data source check
 
-# Real requests to every external source. Runs weekly and on demand, not on every
-# push, so outages at a provider don't break normal CI.
+# Real requests to every external source, then a small real end-to-end run of the
+# pipeline into a throwaway PostGIS. Weekly and on demand, not on every push, so an
+# outage at a provider never breaks normal CI.
 on:
   workflow_dispatch:
   schedule:
@@ -10,6 +11,18 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: smoke
+          POSTGRES_PASSWORD: smoke
+          POSTGRES_DB: safeshift
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U smoke" --health-interval 5s --health-retries 10
+    env:
+      SAFESHIFT_DATABASE_URL: postgresql+psycopg://smoke:smoke@localhost:5432/safeshift
     defaults:
       run:
         working-directory: backend
@@ -19,6 +32,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install .
-      - run: python -m safeshift.ingest.check_sources
+      - name: Check sources
+        run: python -m safeshift.ingest.check_sources
         env:
           SAFESHIFT_WAQI_TOKEN: ${{ secrets.WAQI_TOKEN }}
+      - name: End-to-end pipeline on 2 days of real data
+        run: |
+          safeshift-ingest migrate
+          safeshift-ingest setup-grid
+          safeshift-ingest backfill-weather --dataset reanalysis --start 2026-07-15 --end 2026-07-16 --batch-size 50
+          safeshift-ingest backfill-weather --dataset historical-forecast --start 2026-07-15 --end 2026-07-16 --batch-size 50
+          safeshift-ingest backfill-air-quality --start 2026-07-15 --end 2026-07-16 --batch-size 50
+          safeshift-ingest backfill-stations --start 2026-07-15 --end 2026-07-16
+          safeshift-ingest refresh-forecasts
+          safeshift-ingest summary

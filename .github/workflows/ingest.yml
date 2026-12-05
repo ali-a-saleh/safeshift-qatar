@@ -1,0 +1,73 @@
+name: Ingest
+
+# Loads data into the hosted database (DATABASE_URL secret).
+# - Manual runs backfill history for any date range.
+# - The daily run refreshes forecasts and adds the latest airport observations.
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: What to load
+        type: choice
+        options:
+          - setup
+          - backfill-weather-reanalysis
+          - backfill-weather-historical-forecast
+          - backfill-air-quality
+          - backfill-stations
+          - refresh-forecasts
+          - summary
+      start:
+        description: Start date (YYYY-MM-DD), for backfills
+        default: "2025-12-01"
+      end:
+        description: End date (YYYY-MM-DD), for backfills
+        default: "2026-11-30"
+  schedule:
+    - cron: "41 2 * * *" # 05:41 Qatar time
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      SAFESHIFT_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Require the database secret
+        run: test -n "$SAFESHIFT_DATABASE_URL" || (echo "DATABASE_URL secret is not set" && exit 1)
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Daily refresh
+        if: github.event_name == 'schedule'
+        run: |
+          safeshift-ingest refresh-forecasts
+          safeshift-ingest backfill-stations --start "$(date -u -d '3 days ago' +%F)" --end "$(date -u +%F)"
+      - name: Manual job
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          JOB: ${{ inputs.job }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          case "$JOB" in
+            setup) safeshift-ingest migrate && safeshift-ingest setup-grid ;;
+            backfill-weather-reanalysis) safeshift-ingest backfill-weather --dataset reanalysis --start "$START" --end "$END" ;;
+            backfill-weather-historical-forecast) safeshift-ingest backfill-weather --dataset historical-forecast --start "$START" --end "$END" ;;
+            backfill-air-quality) safeshift-ingest backfill-air-quality --start "$START" --end "$END" ;;
+            backfill-stations) safeshift-ingest backfill-stations --start "$START" --end "$END" ;;
+            refresh-forecasts) safeshift-ingest refresh-forecasts ;;
+            summary) ;;
+          esac
+      - name: Summary
+        if: always()
+        run: safeshift-ingest summary

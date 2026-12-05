@@ -5,6 +5,7 @@ Open-Meteo is free for non-commercial use: https://open-meteo.com/en/terms
 
 from __future__ import annotations
 
+import time
 from datetime import date, datetime
 from typing import Any
 
@@ -73,9 +74,21 @@ class HourlySeries(BaseModel):
 
 
 class OpenMeteoClient:
-    def __init__(self, settings: Settings | None = None, client: httpx.Client | None = None):
+    def __init__(
+        self,
+        settings: Settings | None = None,
+        client: httpx.Client | None = None,
+        timezone: str | None = None,
+        max_retries: int = 4,
+        backoff_seconds: float = 20.0,
+    ):
         self.settings = settings or get_settings()
         self._client = client or httpx.Client(timeout=self.settings.http_timeout_seconds)
+        # Ingestion stores UTC ("GMT"); the API can return local time for display use.
+        self.timezone = timezone or self.settings.timezone
+        self.max_retries = max_retries
+        self.backoff_seconds = backoff_seconds
+        self.requests_made = 0
 
     def close(self) -> None:
         self._client.close()
@@ -87,7 +100,14 @@ class OpenMeteoClient:
         self.close()
 
     def _get(self, url: str, params: dict[str, Any]) -> list[HourlySeries]:
-        response = self._client.get(url, params=params)
+        for attempt in range(self.max_retries + 1):
+            response = self._client.get(url, params=params)
+            self.requests_made += 1
+            # 429 = rate limited, 5xx = provider trouble: wait and retry.
+            if response.status_code != 429 and response.status_code < 500:
+                break
+            if attempt < self.max_retries:
+                time.sleep(self.backoff_seconds * (attempt + 1))
         try:
             payload = response.json()
         except ValueError as exc:
@@ -108,7 +128,8 @@ class OpenMeteoClient:
             "latitude": ",".join(f"{lat:.4f}" for lat, _ in points),
             "longitude": ",".join(f"{lon:.4f}" for _, lon in points),
             "hourly": ",".join(variables),
-            "timezone": self.settings.timezone,
+            "timezone": self.timezone,
+            "wind_speed_unit": "ms",
         }
 
     def forecast(
@@ -135,11 +156,36 @@ class OpenMeteoClient:
         }
         return self._get(self.settings.open_meteo_archive_url, params)
 
+    def historical_forecast(
+        self,
+        points: list[tuple[float, float]],
+        start: date,
+        end: date,
+        variables: tuple[str, ...] = WEATHER_VARIABLES,
+    ) -> list[HourlySeries]:
+        """Archived short-range forecasts: what the model predicted for each hour."""
+        if end < start:
+            raise ValueError("end date is before start date")
+        params = self._location_params(points, variables) | {
+            "start_date": start.isoformat(),
+            "end_date": end.isoformat(),
+        }
+        return self._get(self.settings.open_meteo_historical_forecast_url, params)
+
     def air_quality(
         self,
         points: list[tuple[float, float]],
         days: int = 5,
         variables: tuple[str, ...] = AIR_QUALITY_VARIABLES,
+        start: date | None = None,
+        end: date | None = None,
     ) -> list[HourlySeries]:
-        params = self._location_params(points, variables) | {"forecast_days": days}
+        """Air-quality forecast, or history when start and end are given."""
+        params = self._location_params(points, variables)
+        if start and end:
+            if end < start:
+                raise ValueError("end date is before start date")
+            params |= {"start_date": start.isoformat(), "end_date": end.isoformat()}
+        else:
+            params |= {"forecast_days": days}
         return self._get(self.settings.open_meteo_air_quality_url, params)

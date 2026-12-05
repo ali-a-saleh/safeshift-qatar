@@ -8,6 +8,18 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: safeshift_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test" --health-interval 5s --health-retries 10
+    env:
+      SAFESHIFT_TEST_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/safeshift_test
     defaults:
       run:
         working-directory: backend
@@ -23,7 +35,7 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Type check
         run: mypy src
-      - name: Test
+      - name: Test (unit + PostGIS integration)
         run: pytest -q
 
   docker:

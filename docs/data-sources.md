@@ -12,13 +12,17 @@ Every value below came from a live request; nothing is estimated.
 | Open-Meteo multi-point | same, comma-separated coordinates | OK: 3 locations in one request | Lets the whole Qatar grid load in a few requests |
 | METAR (NOAA Aviation Weather Center) | `aviationweather.gov/api/data/metar` | OK: OTHH hourly, OTBD half-hourly | Ground-truth temperature, dew point and wind |
 | Qatar Open Data Portal | `data.gov.qa/api/explore/v2.1` | OK: 2,279 datasets | Includes monthly weather data for Doha International Airport and labour statistics |
-| WAQI | `api.waqi.info` | Token stored as the `WAQI_TOKEN` Actions secret | Live AQI from the nearest Doha station |
+| WAQI | `api.waqi.info` | OK, token stored as the `WAQI_TOKEN` Actions secret | On 6 Dec 2026 the nearest active station to central Doha was Ruwais (UAE), so WAQI is not a reliable Doha source yet |
+| Iowa Environmental Mesonet (IEM) | `mesonet.agron.iastate.edu/cgi-bin/request/asos.py` | OK: hourly OTHH history for July 2026 | Historical airport observations; ground truth for the week 6 accuracy test |
+| geoBoundaries (Qatar ADM0) | `geoboundaries.org` | OK: stored in `backend/data/` | Country outline from OpenStreetMap; keeps grid points on land and the coast |
 
 ## Licences
 
 - Open-Meteo: free for non-commercial use, attribution required (CC BY 4.0 data).
 - NOAA Aviation Weather Center: US government public data.
 - Qatar Open Data Portal: CC BY 4.0.
+- Qatar boundary: © OpenStreetMap contributors, via geoBoundaries (Runfola et al. 2020), ODbL 1.0.
+- IEM: free public archive from Iowa State University.
 
 SafeShift is a non-commercial portfolio project. A commercial version would need a paid
 Open-Meteo plan or direct Copernicus/ECMWF data.

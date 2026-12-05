@@ -1,0 +1,128 @@
+"""Command line for the ingestion pipeline.
+
+Examples:
+    safeshift-ingest migrate
+    safeshift-ingest setup-grid
+    safeshift-ingest backfill-weather --dataset reanalysis --start 2025-12-01 --end 2026-11-30
+    safeshift-ingest backfill-air-quality --start 2025-12-01 --end 2026-11-30
+    safeshift-ingest backfill-stations --start 2025-12-01 --end 2026-11-30
+    safeshift-ingest refresh-forecasts
+    safeshift-ingest summary
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import date
+
+from sqlalchemy import text
+
+from safeshift.db import make_engine, migrate
+from safeshift.ingest.grid_setup import STATIONS, setup
+from safeshift.ingest.open_meteo import OpenMeteoClient
+from safeshift.ingest.pipeline import (
+    Dataset,
+    RunStats,
+    backfill_air_quality,
+    backfill_weather,
+    refresh_forecasts,
+)
+from safeshift.ingest.stations import backfill_stations
+
+SUMMARY_SQL = """
+SELECT 'grid_point ' || grid AS item, count(*)::text AS value FROM grid_point GROUP BY grid
+UNION ALL
+SELECT 'weather_hourly dataset ' || dataset, count(*) || ' rows, '
+       || min(ts)::date || ' to ' || max(ts)::date
+FROM weather_hourly GROUP BY dataset
+UNION ALL
+SELECT 'air_quality_hourly forecast=' || is_forecast, count(*) || ' rows, '
+       || min(ts)::date || ' to ' || max(ts)::date
+FROM air_quality_hourly GROUP BY is_forecast
+UNION ALL
+SELECT 'weather_forecast', count(*) || ' rows' || coalesce(', issued ' || max(issued_at), '')
+FROM weather_forecast
+UNION ALL
+SELECT 'station_obs ' || station_id, count(*) || ' rows, '
+       || min(ts)::date || ' to ' || max(ts)::date
+FROM station_obs GROUP BY station_id
+UNION ALL
+SELECT 'database size', pg_size_pretty(pg_database_size(current_database()))
+"""
+
+
+def _print_stats(stats: RunStats) -> None:
+    v = stats.validation
+    print(
+        f"done: {stats.requests} requests, {stats.rows_upserted} rows upserted, "
+        f"{stats.chunks_skipped} chunks already complete, "
+        f"{v.rejected} of {v.checked} values rejected {v.rejected_by_column or ''}"
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="safeshift-ingest")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("migrate", help="apply database migrations")
+    sub.add_parser("setup-grid", help="load boundary, stations and grids")
+
+    for name in ("backfill-weather", "backfill-air-quality", "backfill-stations"):
+        p = sub.add_parser(name)
+        p.add_argument("--start", type=date.fromisoformat, required=True)
+        p.add_argument("--end", type=date.fromisoformat, required=True)
+        if name != "backfill-stations":
+            p.add_argument("--batch-size", type=int, default=10)
+            p.add_argument("--pause", type=float, default=3.0)
+            p.add_argument("--no-resume", action="store_true")
+        if name == "backfill-weather":
+            p.add_argument(
+                "--dataset", choices=["reanalysis", "historical-forecast"], required=True
+            )
+
+    sub.add_parser("refresh-forecasts", help="replace the live forecast")
+    sub.add_parser("summary", help="print what the database holds")
+    args = parser.parse_args(argv)
+
+    if args.command == "migrate":
+        migrate()
+        print("migrations applied")
+        return 0
+
+    engine = make_engine()
+    if args.command == "setup-grid":
+        print(setup(engine))
+        return 0
+    if args.command == "summary":
+        with engine.connect() as conn:
+            for item, value in conn.execute(text(SUMMARY_SQL)):
+                print(f"{item:40} {value}")
+        return 0
+    if args.command == "backfill-stations":
+        _print_stats(
+            backfill_stations(engine, tuple(s for s, *_ in STATIONS), args.start, args.end)
+        )
+        return 0
+
+    with OpenMeteoClient(timezone="GMT") as client:
+        if args.command == "refresh-forecasts":
+            stats = refresh_forecasts(engine, client)
+        elif args.command == "backfill-weather":
+            dataset = (
+                Dataset.REANALYSIS if args.dataset == "reanalysis" else Dataset.HISTORICAL_FORECAST
+            )
+            stats = backfill_weather(
+                engine, client, dataset, args.start, args.end,
+                batch_size=args.batch_size, pause_seconds=args.pause, resume=not args.no_resume,
+            )  # fmt: skip
+        else:
+            stats = backfill_air_quality(
+                engine, client, args.start, args.end,
+                batch_size=args.batch_size, pause_seconds=args.pause, resume=not args.no_resume,
+            )  # fmt: skip
+    _print_stats(stats)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -8,8 +8,8 @@ Qatar's Ministerial Decision No. 17 of 2021 bans outdoor work from 10:00 to 15:3
 forecasts WBGT and dust for any site in Qatar up to 5 days ahead, so shifts can be planned
 around the dangerous hours.
 
-> **Status: early development (week 1 of 8).** The repository currently contains the data
-> clients, project structure and CI. Features below are planned, not built yet.
+> **Status: early development (week 2 of 8).** The repository contains the data clients,
+> database schema and ingestion pipeline. Features below are planned, not built yet.
 
 ## Planned features
 
@@ -63,6 +63,10 @@ pytest
 uvicorn safeshift.api.main:app --reload
 ```
 
+## Data pipeline
+
+See [docs/pipeline.md](docs/pipeline.md) for the schema, the grid and how data is loaded.
+
 ## Data
 
 See [docs/data-sources.md](docs/data-sources.md) for every source, its licence and the
@@ -73,7 +77,7 @@ week 1 verification results.
 | Week | Goal |
 | --- | --- |
 | 1 | Verify data access; repo, Docker Compose, CI ✅ |
-| 2 | Ingestion pipeline and database schema |
+| 2 | Ingestion pipeline and database schema (in progress) |
 | 3 | WBGT engine and rule engine |
 | 4 | FastAPI endpoints and auth |
 | 5 | Next.js map and site planner |
@@ -87,4 +91,4 @@ Ali Saleh, B.S. Computer Science (Data Science), Qatar University.
 
 ## Licence
 
-MIT. Weather data © Open-Meteo (CC BY 4.0).
+MIT. Weather data © Open-Meteo (CC BY 4.0). Qatar boundary © OpenStreetMap contributors (ODbL).
