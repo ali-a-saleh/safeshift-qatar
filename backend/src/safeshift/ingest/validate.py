@@ -30,15 +30,27 @@ VALID_RANGES: dict[str, tuple[float, float]] = {
 }
 
 
+# Forecast radiation is sometimes -1 W/m² at night: a rounding artefact meaning zero
+# (seen in the Open-Meteo forecast on 6 Dec 2026). Small negatives become 0 and are
+# counted as clipped; anything more negative is still rejected.
+CLIP_TO_ZERO_TOLERANCE: dict[str, float] = {
+    "shortwave_radiation": 5.0,
+    "direct_normal_irradiance": 5.0,
+    "diffuse_radiation": 5.0,
+}
+
+
 @dataclass
 class ValidationReport:
     checked: int = 0
     rejected: int = 0
     rejected_by_column: dict[str, int] = field(default_factory=dict)
+    clipped: int = 0
 
     def merge(self, other: ValidationReport) -> None:
         self.checked += other.checked
         self.rejected += other.rejected
+        self.clipped += other.clipped
         for k, v in other.rejected_by_column.items():
             self.rejected_by_column[k] = self.rejected_by_column.get(k, 0) + v
 
@@ -50,6 +62,10 @@ def clean_value(column: str, value: float | None, report: ValidationReport) -> f
     low, high = VALID_RANGES[column]
     if low <= value <= high:
         return value
+    tolerance = CLIP_TO_ZERO_TOLERANCE.get(column)
+    if tolerance is not None and -tolerance <= value < 0:
+        report.clipped += 1
+        return 0.0
     report.rejected += 1
     report.rejected_by_column[column] = report.rejected_by_column.get(column, 0) + 1
     return None

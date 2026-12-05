@@ -57,7 +57,8 @@ def _print_stats(stats: RunStats) -> None:
     print(
         f"done: {stats.requests} requests, {stats.rows_upserted} rows upserted, "
         f"{stats.chunks_skipped} chunks already complete, "
-        f"{v.rejected} of {v.checked} values rejected {v.rejected_by_column or ''}"
+        f"{v.rejected} of {v.checked} values rejected {v.rejected_by_column or ''}, "
+        f"{v.clipped} small negatives set to 0"
     )
 
 

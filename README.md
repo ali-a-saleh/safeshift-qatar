@@ -8,8 +8,9 @@ Qatar's Ministerial Decision No. 17 of 2021 bans outdoor work from 10:00 to 15:3
 forecasts WBGT and dust for any site in Qatar up to 5 days ahead, so shifts can be planned
 around the dangerous hours.
 
-> **Status: early development (week 2 of 8).** The repository contains the data clients,
-> database schema and ingestion pipeline. Features below are planned, not built yet.
+> **Status: early development (week 2 of 8 done).** A year of hourly weather, dust and
+> airport observations for all of Qatar is loaded into PostGIS and refreshed daily. The
+> features below are planned, not built yet.
 
 ## Planned features
 
@@ -77,7 +78,7 @@ week 1 verification results.
 | Week | Goal |
 | --- | --- |
 | 1 | Verify data access; repo, Docker Compose, CI ✅ |
-| 2 | Ingestion pipeline and database schema (in progress) |
+| 2 | Ingestion pipeline and database schema ✅ |
 | 3 | WBGT engine and rule engine |
 | 4 | FastAPI endpoints and auth |
 | 5 | Next.js map and site planner |
