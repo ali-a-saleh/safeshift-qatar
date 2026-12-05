@@ -40,9 +40,9 @@ jobs:
       run:
         working-directory: backend
     steps:
+      - uses: actions/checkout@v4
       - name: Require the database secret
         run: test -n "$SAFESHIFT_DATABASE_URL" || (echo "DATABASE_URL secret is not set" && exit 1)
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
