@@ -35,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
+      PYTHONUNBUFFERED: "1" # show progress live in the Actions log
       SAFESHIFT_DATABASE_URL: ${{ secrets.DATABASE_URL }}
     defaults:
       run:
