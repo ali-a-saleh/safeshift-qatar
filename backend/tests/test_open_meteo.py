@@ -73,3 +73,30 @@ def test_length_mismatch_rejected() -> None:
     bad["hourly"] = {"time": ["2026-07-15T12:00"], "temperature_2m": [1.0, 2.0]}
     with pytest.raises(ValueError):
         HourlySeries.from_payload(bad)
+
+
+@respx.mock
+def test_retries_network_errors_then_succeeds() -> None:
+    route = respx.get(SETTINGS.open_meteo_archive_url).mock(
+        side_effect=[
+            httpx.ConnectTimeout("handshake timed out"),
+            httpx.Response(429, json={"error": True, "reason": "rate limited"}),
+            httpx.Response(200, json=_payload(25.29, 51.53)),
+        ]
+    )
+    with OpenMeteoClient(SETTINGS, backoff_seconds=0) as client:
+        [series] = client.archive([(25.29, 51.53)], date(2026, 7, 15), date(2026, 7, 15))
+    assert route.call_count == 3
+    assert client.requests_made == 3
+    assert series.latitude == 25.29
+
+
+@respx.mock
+def test_gives_up_after_max_retries() -> None:
+    respx.get(SETTINGS.open_meteo_archive_url).mock(side_effect=httpx.ConnectTimeout("down"))
+    with (
+        OpenMeteoClient(SETTINGS, backoff_seconds=0, max_retries=2) as client,
+        pytest.raises(httpx.ConnectTimeout),
+    ):
+        client.archive([(25.29, 51.53)], date(2026, 7, 15), date(2026, 7, 15))
+    assert client.requests_made == 3

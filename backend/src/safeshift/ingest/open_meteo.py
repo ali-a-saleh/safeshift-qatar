@@ -100,14 +100,23 @@ class OpenMeteoClient:
         self.close()
 
     def _get(self, url: str, params: dict[str, Any]) -> list[HourlySeries]:
+        response: httpx.Response | None = None
         for attempt in range(self.max_retries + 1):
-            response = self._client.get(url, params=params)
             self.requests_made += 1
+            try:
+                response = self._client.get(url, params=params)
+            except httpx.TransportError:
+                # Timeouts and dropped connections are usually brief: retry them too.
+                if attempt == self.max_retries:
+                    raise
+                time.sleep(self.backoff_seconds * (attempt + 1))
+                continue
             # 429 = rate limited, 5xx = provider trouble: wait and retry.
             if response.status_code != 429 and response.status_code < 500:
                 break
             if attempt < self.max_retries:
                 time.sleep(self.backoff_seconds * (attempt + 1))
+        assert response is not None
         try:
             payload = response.json()
         except ValueError as exc:
