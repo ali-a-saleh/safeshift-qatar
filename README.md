@@ -1,0 +1,90 @@
+# SafeShift Qatar
+
+Heat-stress and dust forecasting for outdoor work in Qatar.
+
+Qatar's Ministerial Decision No. 17 of 2021 bans outdoor work from 10:00 to 15:30 between
+1 June and 15 September, and requires work to stop whenever the wet-bulb globe temperature
+(WBGT) at a site exceeds 32.1 °C. Supervisors usually find out on the day. SafeShift
+forecasts WBGT and dust for any site in Qatar up to 5 days ahead, so shifts can be planned
+around the dangerous hours.
+
+> **Status: early development (week 1 of 8).** The repository currently contains the data
+> clients, project structure and CI. Features below are planned, not built yet.
+
+## Planned features
+
+- Risk map of Qatar coloured by forecast WBGT and dust level, hour by hour
+- Site planner: an hourly safe / caution / stop timeline for each saved work site, with the
+  summer midday ban shaded in
+- WBGT engine based on the published Liljegren model, tested against reference values
+- ML correction of forecast error, with a public accuracy page backtested against
+  Hamad International Airport observations
+- Bilingual (English and Arabic) assistant that answers only from the platform's own data
+
+## Important limitation
+
+SafeShift produces a **planning forecast**, not a legal WBGT measurement. The law expects
+measurements at the site. Forecast error will be published on the accuracy page once the
+backtest exists.
+
+## Architecture
+
+```
+Open-Meteo, METAR, WAQI, Open Data Portal
+        │
+  Ingestion jobs (Python, scheduled)
+        │
+  PostgreSQL + PostGIS  ◄──  ML correction model
+        │
+  FastAPI backend (REST, auth, WBGT and rule engine)  ◄──  AI assistant (tool calling)
+        │
+  Next.js web app (map, site planner, accuracy page, chat)
+```
+
+## Tech stack
+
+Python 3.12, FastAPI, Pydantic, httpx, PostgreSQL 16 + PostGIS, scikit-learn / LightGBM,
+Next.js + TypeScript + Tailwind + MapLibre, Docker, GitHub Actions.
+
+## Running locally
+
+```bash
+cp .env.example .env
+docker compose up --build
+# API: http://localhost:8000/docs
+```
+
+Backend only, without Docker:
+
+```bash
+cd backend
+pip install -e ".[dev]"
+pytest
+uvicorn safeshift.api.main:app --reload
+```
+
+## Data
+
+See [docs/data-sources.md](docs/data-sources.md) for every source, its licence and the
+week 1 verification results.
+
+## Roadmap
+
+| Week | Goal |
+| --- | --- |
+| 1 | Verify data access; repo, Docker Compose, CI ✅ |
+| 2 | Ingestion pipeline and database schema |
+| 3 | WBGT engine and rule engine |
+| 4 | FastAPI endpoints and auth |
+| 5 | Next.js map and site planner |
+| 6 | ML bias correction and accuracy page |
+| 7 | Grounded bilingual assistant |
+| 8 | Alerts, polish, write-up |
+
+## Author
+
+Ali Saleh, B.S. Computer Science (Data Science), Qatar University.
+
+## Licence
+
+MIT. Weather data © Open-Meteo (CC BY 4.0).

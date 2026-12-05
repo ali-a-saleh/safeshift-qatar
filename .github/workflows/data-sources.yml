@@ -1,0 +1,22 @@
+name: Data source check
+
+# Real requests to every external source. Runs weekly and on demand, not on every
+# push, so outages at a provider don't break normal CI.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: python -m safeshift.ingest.check_sources
