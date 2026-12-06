@@ -8,9 +8,10 @@ Qatar's Ministerial Decision No. 17 of 2021 bans outdoor work from 10:00 to 15:3
 forecasts WBGT and dust for any site in Qatar up to 5 days ahead, so shifts can be planned
 around the dangerous hours.
 
-> **Status: early development (week 2 of 8 done).** A year of hourly weather, dust and
-> airport observations for all of Qatar is loaded into PostGIS and refreshed daily. The
-> features below are planned, not built yet.
+> **Status: early development (week 3 of 8).** A year of hourly weather, dust and airport
+> observations for all of Qatar is in PostGIS, with WBGT computed for every hour and
+> refreshed daily. The WBGT model matches OSHA's calculator to within 0.001 °C. The map,
+> site planner, ML correction and assistant below are planned, not built yet.
 
 ## Planned features
 
@@ -64,6 +65,11 @@ pytest
 uvicorn safeshift.api.main:app --reload
 ```
 
+## Heat stress (WBGT)
+
+See [docs/wbgt.md](docs/wbgt.md): what WBGT is, how it is calculated, how it was
+validated, and what a year of data shows.
+
 ## Data pipeline
 
 See [docs/pipeline.md](docs/pipeline.md) for the schema, the grid and how data is loaded.
@@ -79,7 +85,7 @@ week 1 verification results.
 | --- | --- |
 | 1 | Verify data access; repo, Docker Compose, CI ✅ |
 | 2 | Ingestion pipeline and database schema ✅ |
-| 3 | WBGT engine and rule engine |
+| 3 | WBGT engine ✅ and rule engine (in progress) |
 | 4 | FastAPI endpoints and auth |
 | 5 | Next.js map and site planner |
 | 6 | ML bias correction and accuracy page |
