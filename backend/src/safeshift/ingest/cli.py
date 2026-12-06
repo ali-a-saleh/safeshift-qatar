@@ -29,6 +29,7 @@ from safeshift.ingest.pipeline import (
     refresh_forecasts,
 )
 from safeshift.ingest.stations import backfill_stations
+from safeshift.ingest.wbgt_job import compute_wbgt
 
 SUMMARY_SQL = """
 SELECT 'grid_point ' || grid AS item, count(*)::text AS value FROM grid_point GROUP BY grid
@@ -40,6 +41,10 @@ UNION ALL
 SELECT 'air_quality_hourly forecast=' || is_forecast, count(*) || ' rows, '
        || min(ts)::date || ' to ' || max(ts)::date
 FROM air_quality_hourly GROUP BY is_forecast
+UNION ALL
+SELECT 'wbgt_hourly dataset ' || dataset, count(*) || ' rows, '
+       || round(min(wbgt)::numeric, 1) || ' to ' || round(max(wbgt)::numeric, 1) || ' °C'
+FROM wbgt_hourly GROUP BY dataset
 UNION ALL
 SELECT 'weather_forecast', count(*) || ' rows' || coalesce(', issued ' || max(issued_at), '')
 FROM weather_forecast
@@ -81,6 +86,11 @@ def main(argv: list[str] | None = None) -> int:
                 "--dataset", choices=["reanalysis", "historical-forecast"], required=True
             )
 
+    p = sub.add_parser("compute-wbgt", help="compute WBGT from stored weather")
+    p.add_argument("--dataset", choices=["reanalysis", "historical-forecast"], required=True)
+    p.add_argument("--start", type=date.fromisoformat, required=True)
+    p.add_argument("--end", type=date.fromisoformat, required=True)
+
     sub.add_parser("refresh-forecasts", help="replace the live forecast")
     sub.add_parser("summary", help="print what the database holds")
     args = parser.parse_args(argv)
@@ -98,6 +108,10 @@ def main(argv: list[str] | None = None) -> int:
         with engine.connect() as conn:
             for item, value in conn.execute(text(SUMMARY_SQL)):
                 print(f"{item:40} {value}")
+        return 0
+    if args.command == "compute-wbgt":
+        ds = Dataset.REANALYSIS if args.dataset == "reanalysis" else Dataset.HISTORICAL_FORECAST
+        _print_stats(compute_wbgt(engine, ds, args.start, args.end))
         return 0
     if args.command == "backfill-stations":
         _print_stats(

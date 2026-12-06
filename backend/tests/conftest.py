@@ -39,7 +39,7 @@ def clean_data(engine: Engine) -> Engine:
         conn.execute(
             text(
                 "TRUNCATE weather_hourly, weather_forecast, air_quality_hourly, "
-                "station_obs, ingestion_run"
+                "station_obs, ingestion_run, wbgt_hourly"
             )
         )
     return engine

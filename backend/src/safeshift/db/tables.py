@@ -30,6 +30,7 @@ WEATHER_COLUMNS = (
     "surface_pressure",
 )
 AIR_QUALITY_COLUMNS = ("dust", "pm10", "pm2_5", "aerosol_optical_depth", "uv_index")
+WBGT_COLUMNS = ("wbgt", "globe", "natural_wet_bulb")
 
 grid_point = Table(
     "grid_point",
@@ -72,6 +73,16 @@ weather_forecast = Table(
     Column("ts", DateTime(timezone=True), primary_key=True),
     Column("issued_at", DateTime(timezone=True), nullable=False),
     *(Column(c, REAL) for c in WEATHER_COLUMNS),
+    *(Column(c, REAL) for c in WBGT_COLUMNS),
+)
+
+wbgt_hourly = Table(
+    "wbgt_hourly",
+    metadata,
+    Column("dataset", SmallInteger, primary_key=True),
+    Column("point_id", Integer, primary_key=True),
+    Column("ts", DateTime(timezone=True), primary_key=True),
+    *(Column(c, REAL) for c in WBGT_COLUMNS),
 )
 
 air_quality_hourly = Table(

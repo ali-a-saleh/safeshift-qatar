@@ -153,6 +153,14 @@ def tracked_run(engine: Engine, job: str, params: dict[str, Any]) -> Iterator[Ru
             )
 
 
+class _RowView:
+    """Attribute access over a row dict plus coordinates, for the WBGT calculator."""
+
+    def __init__(self, row: dict[str, Any], lat: float, lon: float) -> None:
+        self.__dict__.update(row)
+        self.lat, self.lon = lat, lon
+
+
 # --------------------------------------------------------------------------- jobs
 
 
@@ -332,6 +340,22 @@ def refresh_forecasts(
                     series, point.id, AIR_QUALITY_COLUMNS, stats.validation, {"is_forecast": True}
                 )
             time.sleep(pause_seconds)
+
+        # Add WBGT to every forecast hour (same model as the history).
+        if weather_rows:
+            from safeshift.ingest.wbgt_job import compute_for_rows
+
+            coords = {p.id: (p.lat, p.lon) for p in wx_points}
+            view = [_RowView(r, *coords[r["point_id"]]) for r in weather_rows]
+            result = compute_for_rows(view)
+            for i, r in enumerate(weather_rows):
+                for name, values in (
+                    ("wbgt", result.wbgt),
+                    ("globe", result.globe),
+                    ("natural_wet_bulb", result.natural_wet_bulb),
+                ):
+                    v = float(values[i])
+                    r[name] = None if v != v else round(v, 2)  # NaN check
 
         # Swap the whole forecast in one transaction so readers never see half of it.
         with engine.begin() as conn:

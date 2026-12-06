@@ -11,10 +11,13 @@ on:
         type: choice
         options:
           - setup
+          - migrate
           - backfill-weather-reanalysis
           - backfill-weather-historical-forecast
           - backfill-air-quality
           - backfill-stations
+          - compute-wbgt-reanalysis
+          - compute-wbgt-historical-forecast
           - refresh-forecasts
           - summary
       start:
@@ -51,6 +54,7 @@ jobs:
       - name: Daily refresh
         if: github.event_name == 'schedule'
         run: |
+          safeshift-ingest migrate
           safeshift-ingest refresh-forecasts
           safeshift-ingest backfill-stations --start "$(date -u -d '3 days ago' +%F)" --end "$(date -u +%F)"
       - name: Manual job
@@ -62,10 +66,13 @@ jobs:
         run: |
           case "$JOB" in
             setup) safeshift-ingest migrate && safeshift-ingest setup-grid ;;
+            migrate) safeshift-ingest migrate ;;
             backfill-weather-reanalysis) safeshift-ingest backfill-weather --dataset reanalysis --start "$START" --end "$END" ;;
             backfill-weather-historical-forecast) safeshift-ingest backfill-weather --dataset historical-forecast --start "$START" --end "$END" ;;
             backfill-air-quality) safeshift-ingest backfill-air-quality --start "$START" --end "$END" ;;
             backfill-stations) safeshift-ingest backfill-stations --start "$START" --end "$END" ;;
+            compute-wbgt-reanalysis) safeshift-ingest compute-wbgt --dataset reanalysis --start "$START" --end "$END" ;;
+            compute-wbgt-historical-forecast) safeshift-ingest compute-wbgt --dataset historical-forecast --start "$START" --end "$END" ;;
             refresh-forecasts) safeshift-ingest refresh-forecasts ;;
             summary) ;;
           esac

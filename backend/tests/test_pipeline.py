@@ -140,3 +140,28 @@ def test_failed_run_is_recorded(clean_data: Engine, grid: dict[str, int]) -> Non
         ).one()
     assert status == "failed"
     assert "provider down" in error
+
+
+def test_compute_wbgt_from_stored_weather(clean_data: Engine, grid: dict[str, int]) -> None:
+    from safeshift.ingest.wbgt_job import compute_wbgt
+
+    backfill_weather(
+        clean_data, FakeOpenMeteo(), Dataset.REANALYSIS, date(2026, 7, 15), date(2026, 7, 15),
+        batch_size=200, pause_seconds=0, log=lambda _: None,
+    )  # fmt: skip
+    stats = compute_wbgt(
+        clean_data, Dataset.REANALYSIS, date(2026, 7, 15), date(2026, 7, 15), log=lambda _: None
+    )
+    n = grid["wx_0.10"] * 24
+    assert stats.rows_upserted == n
+    assert scalar(clean_data, "SELECT count(*) FROM wbgt_hourly WHERE wbgt IS NOT NULL") == n
+    # Running it again updates rather than duplicates.
+    compute_wbgt(
+        clean_data, Dataset.REANALYSIS, date(2026, 7, 15), date(2026, 7, 15), log=lambda _: None
+    )
+    assert scalar(clean_data, "SELECT count(*) FROM wbgt_hourly") == n
+
+
+def test_forecast_refresh_includes_wbgt(clean_data: Engine, grid: dict[str, int]) -> None:
+    refresh_forecasts(clean_data, FakeOpenMeteo(), pause_seconds=0, log=lambda _: None)
+    assert scalar(clean_data, "SELECT count(*) FROM weather_forecast WHERE wbgt IS NULL") == 0
