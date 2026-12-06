@@ -31,6 +31,39 @@ from safeshift.ingest.pipeline import (
 from safeshift.ingest.stations import backfill_stations
 from safeshift.ingest.wbgt_job import compute_wbgt
 
+WBGT_REPORT_SQL = """
+WITH j AS (
+    SELECT w.ts, g.lat, g.lon, g.on_land, x.wbgt, x.globe, x.natural_wet_bulb,
+           w.temperature_2m AS t, w.relative_humidity_2m AS rh, w.wind_speed_10m AS ws,
+           w.shortwave_radiation AS sw
+    FROM wbgt_hourly x
+    JOIN weather_hourly w USING (dataset, point_id, ts)
+    JOIN grid_point g ON g.id = x.point_id
+    WHERE x.dataset = 1
+)
+SELECT * FROM (
+    SELECT to_char(ts AT TIME ZONE 'Asia/Qatar', 'YYYY-MM') AS month,
+           count(*) FILTER (WHERE wbgt > 32.1) AS hours_over,
+           round(100.0 * count(*) FILTER (WHERE wbgt > 32.1) / count(*), 1) AS pct_over,
+           NULL::text AS detail
+    FROM j GROUP BY 1
+    UNION ALL
+    SELECT to_char(ts AT TIME ZONE 'Asia/Qatar', 'YYYY-MM'), NULL, NULL,
+           format('top: %s local, %s,%s land=%s  WBGT %s  Tg %s  Tnwb %s  T %s  RH %s  '
+                  'wind10 %s  sun %s',
+                  to_char(ts AT TIME ZONE 'Asia/Qatar', 'DD HH24:MI'), lat, lon, on_land,
+                  round(wbgt::numeric, 1), round(globe::numeric, 1),
+                  round(natural_wet_bulb::numeric, 1), round(t::numeric, 1), round(rh::numeric),
+                  round(ws::numeric, 1), round(sw::numeric))
+    FROM (
+        SELECT *, row_number() OVER (
+            PARTITION BY to_char(ts AT TIME ZONE 'Asia/Qatar', 'YYYY-MM') ORDER BY wbgt DESC
+        ) AS rn
+        FROM j
+    ) ranked WHERE rn <= 3
+) r ORDER BY month, detail NULLS FIRST
+"""
+
 SUMMARY_SQL = """
 SELECT 'grid_point ' || grid AS item, count(*)::text AS value FROM grid_point GROUP BY grid
 UNION ALL
@@ -93,6 +126,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("refresh-forecasts", help="replace the live forecast")
     sub.add_parser("summary", help="print what the database holds")
+    sub.add_parser("wbgt-report", help="hours over 32.1 °C and extremes per month")
     args = parser.parse_args(argv)
 
     if args.command == "migrate":
@@ -108,6 +142,15 @@ def main(argv: list[str] | None = None) -> int:
         with engine.connect() as conn:
             for item, value in conn.execute(text(SUMMARY_SQL)):
                 print(f"{item:40} {value}")
+        return 0
+    if args.command == "wbgt-report":
+        with engine.connect() as conn:
+            for month, over, pct, detail in conn.execute(text(WBGT_REPORT_SQL)):
+                print(
+                    f"{month}  {detail}"
+                    if detail
+                    else f"{month}  {over} point-hours > 32.1 °C ({pct}%)"
+                )
         return 0
     if args.command == "compute-wbgt":
         ds = Dataset.REANALYSIS if args.dataset == "reanalysis" else Dataset.HISTORICAL_FORECAST
