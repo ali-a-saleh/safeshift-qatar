@@ -20,6 +20,7 @@ on:
           - compute-wbgt-historical-forecast
           - refresh-forecasts
           - wbgt-report
+          - reset-wbgt
           - summary
       start:
         description: Start date (YYYY-MM-DD), for backfills
@@ -76,6 +77,7 @@ jobs:
             compute-wbgt-historical-forecast) safeshift-ingest compute-wbgt --dataset historical-forecast --start "$START" --end "$END" ;;
             refresh-forecasts) safeshift-ingest refresh-forecasts ;;
             wbgt-report) safeshift-ingest wbgt-report ;;
+            reset-wbgt) safeshift-ingest reset-wbgt ;;
             summary) ;;
           esac
       - name: Summary

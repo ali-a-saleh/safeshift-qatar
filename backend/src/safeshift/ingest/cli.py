@@ -126,6 +126,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("refresh-forecasts", help="replace the live forecast")
     sub.add_parser("summary", help="print what the database holds")
+    sub.add_parser("reset-wbgt", help="delete all stored WBGT (before recomputing)")
     sub.add_parser("wbgt-report", help="hours over 32.1 °C and extremes per month")
     args = parser.parse_args(argv)
 
@@ -142,6 +143,11 @@ def main(argv: list[str] | None = None) -> int:
         with engine.connect() as conn:
             for item, value in conn.execute(text(SUMMARY_SQL)):
                 print(f"{item:40} {value}")
+        return 0
+    if args.command == "reset-wbgt":
+        with engine.begin() as conn:
+            conn.execute(text("TRUNCATE wbgt_hourly"))  # frees the space immediately
+        print("wbgt_hourly emptied")
         return 0
     if args.command == "wbgt-report":
         with engine.connect() as conn:

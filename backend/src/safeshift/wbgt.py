@@ -346,6 +346,7 @@ def liljegren_wbgt(
     averaging_minutes: float = 60.0,
     vertical_dt: float = -0.052,
     urban: bool = False,
+    min_wind_2m: float = 0.5,
 ) -> WBGTResult:
     """Outdoor WBGT for arrays of hourly weather.
 
@@ -357,6 +358,11 @@ def liljegren_wbgt(
     vertical_dt: night-time temperature difference used for the stability class.
         Weather models do not provide it; -0.052 °C (standard lapse over 8 m) is a common
         choice and only affects night-time wind estimates.
+    min_wind_2m: lower limit on the 2 m wind, m/s. The original model uses 0.13 m/s, which
+        lets the globe heat to 70+ °C when a weather model reports near-calm air, giving
+        unrealistically high WBGT. SafeShift uses 0.5 m/s, as in Spangler et al. (2022,
+        Scientific Data, US county heat metrics); Lemke & Kjellstrom (2012) argue for 1 m/s
+        for working people. Pass 0.13 to reproduce the original model exactly.
     """
     t = np.atleast_1d(np.asarray(times_utc, dtype="datetime64[s]"))
     shape = t.shape
@@ -376,6 +382,7 @@ def liljegren_wbgt(
         speed2 = wind_at_2m(speed, wind_height_m, stab, urban)
     else:
         speed2 = speed
+    speed2 = np.maximum(speed2, min_wind_2m)
 
     tk = ta + 273.15
     rh = 0.01 * rh_pct

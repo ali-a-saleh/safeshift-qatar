@@ -73,7 +73,17 @@ def test_wind_is_reduced_from_10m_to_2m() -> None:
     r = wbgt("2026-07-15T09:00", 40, 30, 5, 800)
     assert 3.5 < r.wind_2m[0] < 5
     calm = wbgt("2026-07-15T09:00", 40, 30, 0, 800)
-    assert calm.wind_2m[0] == pytest.approx(0.13)  # model minimum
+    assert calm.wind_2m[0] == pytest.approx(0.5)  # SafeShift minimum
+
+
+def test_minimum_wind_prevents_runaway_globe_temperature() -> None:
+    # A real case from the 2026 data: near-calm midday on 18 August, 44.7 °C, 27% RH.
+    args = ([np.datetime64("2026-08-18T09:00")], *DOHA, 44.7, 27, 0.1, 933, 1000)
+    original = liljegren_wbgt(*args, min_wind_2m=0.13)
+    safeshift = liljegren_wbgt(*args)
+    assert original.globe[0] > 70
+    assert safeshift.globe[0] < original.globe[0] - 5
+    assert safeshift.wbgt[0] < original.wbgt[0]
 
 
 def test_vectorised_matches_one_at_a_time() -> None:

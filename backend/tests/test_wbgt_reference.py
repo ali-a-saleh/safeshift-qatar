@@ -8,6 +8,9 @@ Inputs are test values, not observations. Each row holds OSHA's outputs for two 
 
   osha_*  OSHA's own settings: wind measured at 2 m, no time averaging
   ss_*    SafeShift's settings: 10 m model wind reduced to 2 m (rural), 60-minute averaging
+
+Both use the original model's 0.13 m/s minimum wind. SafeShift's production default of
+0.5 m/s is tested separately in test_wbgt.py.
 """
 
 import csv
@@ -50,14 +53,15 @@ def test_reference_file_is_complete(ref: dict[str, np.ndarray]) -> None:
 @pytest.mark.parametrize("part", ["wbgt", "tg", "tnwb"])
 def test_matches_osha_with_osha_settings(ref: dict[str, np.ndarray], part: str) -> None:
     r = liljegren_wbgt(
-        *_inputs(ref), wind_height_m=2.0, averaging_minutes=0, vertical_dt=0.0, urban=True
-    )
+        *_inputs(ref), wind_height_m=2.0, averaging_minutes=0, vertical_dt=0.0, urban=True,
+        min_wind_2m=0.13,
+    )  # fmt: skip
     ours = {"wbgt": r.wbgt, "tg": r.globe, "tnwb": r.natural_wet_bulb}[part]
     assert np.max(np.abs(ours - ref[f"osha_{part}"])) < TOLERANCE_C
 
 
 @pytest.mark.parametrize("part", ["wbgt", "tg", "tnwb"])
 def test_matches_osha_with_safeshift_settings(ref: dict[str, np.ndarray], part: str) -> None:
-    r = liljegren_wbgt(*_inputs(ref))
+    r = liljegren_wbgt(*_inputs(ref), min_wind_2m=0.13)  # the original model's minimum
     ours = {"wbgt": r.wbgt, "tg": r.globe, "tnwb": r.natural_wet_bulb}[part]
     assert np.max(np.abs(ours - ref[f"ss_{part}"])) < TOLERANCE_C
