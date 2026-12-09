@@ -187,7 +187,22 @@ def test_earlier_turns_are_passed_as_text() -> None:
         {"role": "user", "content": "And Dukhan?"},
     ]
     s = _conversation(msgs)
-    assert "User: Lusail tomorrow?\nAssistant: Safe all day." in s and s.endswith("And Dukhan?")
+    assert "User: Lusail tomorrow?\nAssistant: Safe all day." in s
+    assert s.endswith("And Dukhan?\n\n(Reply in English.)")
+
+
+def test_reply_language_follows_the_latest_message() -> None:
+    from safeshift.assistant.chat import reply_language
+
+    assert reply_language("ما هي ساعات العمل الآمنة في الوكرة؟") == "Arabic"
+    assert reply_language("Is Lusail safe at 13:00?") == "English"
+    assert reply_language("هل Lusail آمنة؟") == "Arabic"  # mostly Arabic
+    after_arabic = [
+        {"role": "user", "content": "متى يبدأ الحظر؟"},
+        {"role": "assistant", "content": "من 1 يونيو."},
+        {"role": "user", "content": "Who will win the World Cup?"},
+    ]
+    assert _conversation(after_arabic).endswith("(Reply in English.)")
 
 
 def test_rate_limiter() -> None:

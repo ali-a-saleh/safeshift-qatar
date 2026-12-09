@@ -84,13 +84,25 @@ def _texts(step: dict[str, Any]) -> list[str]:
     return out
 
 
+def reply_language(text: str) -> str:
+    """Arabic if the message has more Arabic letters than Latin ones, otherwise English."""
+    arabic = sum("\u0600" <= c <= "\u06ff" for c in text)
+    latin = sum(c.isascii() and c.isalpha() for c in text)
+    return "Arabic" if arabic > latin else "English"
+
+
 def _conversation(messages: list[dict[str, str]]) -> str:
     *earlier, latest = messages
+    # Decided here rather than left to the model, which tends to follow the earlier turns.
+    lang = f"\n\n(Reply in {reply_language(latest['content'])}.)"
     if not earlier:
-        return latest["content"]
+        return latest["content"] + lang
     lines = [f"{'User' if m['role'] == 'user' else 'Assistant'}: {m['content']}" for m in earlier]
     return (
-        "Conversation so far:\n" + "\n".join(lines) + f"\n\nThe user now asks:\n{latest['content']}"
+        "Conversation so far:\n"
+        + "\n".join(lines)
+        + f"\n\nThe user now asks:\n{latest['content']}"
+        + lang
     )
 
 
