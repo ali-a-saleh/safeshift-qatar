@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { WAKING, useSlow } from "@/lib/use-slow";
 
 /** Only same-site paths, so ?next= can't send someone to another website after login. */
 export function safeNext(next: string | null): string {
@@ -16,6 +17,7 @@ export function LoginForm() {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const slow = useSlow(busy);
 
   return (
     <form
@@ -66,6 +68,11 @@ export function LoginForm() {
       >
         {mode === "login" ? "Log in" : "Create account"}
       </button>
+      {slow && (
+        <p role="status" className="text-sm text-ink-soft">
+          {WAKING}
+        </p>
+      )}
       <p className="text-center text-ink-soft">
         {mode === "login" ? "No account yet? " : "Already registered? "}
         <button

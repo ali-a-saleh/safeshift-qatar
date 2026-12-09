@@ -8,7 +8,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import Link from "next/link";
 import { Map as MapLibre, NavigationControl, setWorkerUrl, type CanvasSource, type GeoJSONSource } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, request, type Status } from "@/lib/api";
+import { ApiError, type Status } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 import { STATUS, WBGT_CAUTION, WBGT_LIMIT, formatDay, formatHour } from "@/lib/format";
 import {
@@ -60,7 +60,12 @@ export default function Explorer() {
   useEffect(() => {
     const ctl = new AbortController();
     Promise.all([
-      request<Series>("/map/series", { signal: ctl.signal }),
+      // Served by this site's cache (app/data/series), so it's instant even when the API sleeps.
+      fetch("/data/series", { signal: ctl.signal }).then(async (r) => {
+        const body = await r.json();
+        if (!r.ok) throw new ApiError(r.status, body.detail ?? "Couldn't load the forecast.");
+        return body as Series;
+      }),
       fetch("/qatar.geojson", { signal: ctl.signal }).then((r) => r.json()),
     ])
       .then(([s, geo]) => {

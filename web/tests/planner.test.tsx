@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Planner } from "@/components/planner";
@@ -53,6 +53,21 @@ describe("Planner", () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(forecast())));
     renderPlanner();
     expect(await screen.findByText(/^Thu 10 Dec at this spot near Doha:/)).toBeInTheDocument();
+  });
+
+  it("explains a slow first load while the server wakes", async () => {
+    nav.params = new URLSearchParams("lat=25.2854&lon=51.531");
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {}))); // never answers
+    vi.useFakeTimers();
+    try {
+      renderPlanner();
+      await act(async () => vi.advanceTimersByTime(100));
+      expect(screen.getByRole("status")).toHaveTextContent("Loading the forecast…");
+      await act(async () => vi.advanceTimersByTime(5000));
+      expect(screen.getByRole("status")).toHaveTextContent(/Waking the SafeShift server/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows the server's message for a point outside Qatar", async () => {

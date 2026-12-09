@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api, type Forecast } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { PLACES, nearestIndex } from "@/lib/places";
+import { WAKING, useSlow } from "@/lib/use-slow";
 import { ForecastView } from "./forecast";
 
 function parseCoord(v: string | null): number | null {
@@ -54,6 +55,7 @@ export function Planner() {
 
   const go = (la: number, lo: number) => router.push(`/plan?lat=${la.toFixed(4)}&lon=${lo.toFixed(4)}`);
   const current = load.state !== "idle" && load.key === key ? load : null;
+  const slow = useSlow(current?.state === "loading");
 
   return (
     <div className="space-y-6">
@@ -67,7 +69,11 @@ export function Planner() {
           .
         </p>
       )}
-      {current?.state === "loading" && <p className="text-ink-soft">Loading the forecast…</p>}
+      {current?.state === "loading" && (
+        <p className="text-ink-soft" role="status">
+          {slow ? WAKING : "Loading the forecast…"}
+        </p>
+      )}
       {current?.state === "error" && (
         <p role="alert" className="border-l-4 border-stop bg-stop/10 p-3">
           {current.message}
