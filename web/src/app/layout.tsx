@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Header } from "@/components/header";
 import { AuthProvider } from "@/lib/auth";
-import { barlow, barlowCondensed } from "./fonts";
+import { barlow, barlowCondensed, notoArabic } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export const viewport: Viewport = { themeColor: "#0d3540" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}>
+    <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable} ${notoArabic.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <AuthProvider>
           <Header />

@@ -177,3 +177,17 @@ class AccuracyOut(BaseModel):
     report: dict[str, Any] = Field(
         description="Training and test periods, and errors for each variant on the test period"
     )
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class AssistantIn(BaseModel):
+    messages: list[ChatMessage] = Field(min_length=1, max_length=12)
+
+
+class AssistantOut(BaseModel):
+    answer: str
+    sources: list[str] = Field(description="SafeShift data the answer was based on")

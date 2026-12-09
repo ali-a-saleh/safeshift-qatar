@@ -21,3 +21,13 @@ export const barlowCondensed = localFont({
   variable: "--font-condensed",
   display: "swap",
 });
+
+// Barlow has no Arabic letters; Arabic text falls back to Noto Sans Arabic.
+export const notoArabic = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-600-normal.woff2", weight: "600" },
+  ],
+  variable: "--font-arabic",
+  display: "swap",
+});

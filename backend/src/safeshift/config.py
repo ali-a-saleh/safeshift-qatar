@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24
     cors_origins: list[str] = ["http://localhost:3000"]
     max_sites_per_user: int = 25
+
+    # Assistant (Google Gemini free tier). GEMINI_API_KEY is accepted without the prefix.
+    gemini_api_key: str | None = Field(
+        None, validation_alias=AliasChoices("SAFESHIFT_GEMINI_API_KEY", "GEMINI_API_KEY")
+    )
+    gemini_model: str = "gemini-3.5-flash"
+    assistant_per_minute: int = 6  # per visitor
+    assistant_per_day: int = 200  # whole site
 
     @field_validator("database_url")
     @classmethod

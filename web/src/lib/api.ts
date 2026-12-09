@@ -12,6 +12,8 @@ export type Site = S["SiteOut"];
 export type User = S["UserOut"];
 export type Token = S["TokenOut"];
 export type Status = Hour["status"];
+export type ChatMessage = S["ChatMessage"];
+export type AssistantAnswer = S["AssistantOut"];
 
 export type MapFeature = {
   type: "Feature";
@@ -91,6 +93,9 @@ export const api = {
     request<MapLayer>(`/map/wbgt?${q({ time })}`, { signal }),
   forecast: (lat: number, lon: number, signal?: AbortSignal) =>
     request<Forecast>(`/forecast?${q({ lat, lon })}`, { signal }),
+
+  assistant: (messages: ChatMessage[], signal?: AbortSignal) =>
+    request<AssistantAnswer>("/assistant", { method: "POST", body: { messages }, signal }),
 
   register: (email: string, password: string) =>
     request<User>("/auth/register", { method: "POST", body: { email, password } }),

@@ -13,7 +13,7 @@
   --color-caution: #f2a900;
   --color-stop: #c8102e;
 
-  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-barlow), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
   --font-condensed: var(--font-condensed), "Arial Narrow", ui-sans-serif, sans-serif;
 }
 

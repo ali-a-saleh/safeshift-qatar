@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/", label: "Map" },
   { href: "/plan", label: "Plan a site" },
   { href: "/sites", label: "My sites" },
+  { href: "/assistant", label: "Ask" },
   { href: "/accuracy", label: "Accuracy" },
   { href: "/about", label: "How it works" },
 ];

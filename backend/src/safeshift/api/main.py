@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from safeshift import __version__
-from safeshift.api import routes_account, routes_public
+from safeshift.api import routes_account, routes_assistant, routes_public
 from safeshift.config import get_settings
 
 DESCRIPTION = """
@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(routes_public.router)
     app.include_router(routes_account.router)
+    app.include_router(routes_assistant.router)
     return app
 
 
