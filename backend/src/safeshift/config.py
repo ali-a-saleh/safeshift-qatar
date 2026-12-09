@@ -30,7 +30,10 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = Field(
         None, validation_alias=AliasChoices("SAFESHIFT_GEMINI_API_KEY", "GEMINI_API_KEY")
     )
-    gemini_model: str = "gemini-3.5-flash"
+    # Flash-Lite with minimal thinking answers in seconds; 3.x Flash thinks at "medium" by
+    # default and took up to a minute per call.
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_thinking_level: str | None = "minimal"  # None leaves the model's default
     assistant_per_minute: int = 6  # per visitor
     assistant_per_day: int = 200  # whole site
 

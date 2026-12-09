@@ -124,6 +124,7 @@ def test_answers_from_a_tool_result(db: Engine) -> None:
     first, second = (json.loads(c.request.content) for c in route.calls)
     assert route.calls[0].request.headers["x-goog-api-key"] == "k"
     assert first["store"] is False and first["model"] == "m"
+    assert first["generation_config"] == {"temperature": 0.2, "thinking_level": "minimal"}
     assert "لوسيل" in first["input"][0]["content"]
     steps = second["input"]
     assert steps[1] == {"type": "thought", "signature": "sig"}  # model steps passed back as-is

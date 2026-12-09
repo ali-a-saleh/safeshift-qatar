@@ -41,6 +41,7 @@ def assistant(
             [m.model_dump() for m in body.messages],
             api_key=settings.gemini_api_key,
             model=settings.gemini_model,
+            thinking_level=settings.gemini_thinking_level,
         )
     except AssistantError as exc:
         raise HTTPException(exc.status, str(exc)) from exc

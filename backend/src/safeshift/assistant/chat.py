@@ -91,6 +91,7 @@ def ask(
     *,
     api_key: str,
     model: str,
+    thinking_level: str | None = None,
     client: httpx.Client | None = None,
     now: datetime | None = None,
 ) -> Answer:
@@ -104,7 +105,10 @@ def ask(
     steps: list[dict[str, Any]] = [{"type": "user_input", "content": _conversation(messages)}]
     used: list[str] = []
     own = client is None
-    http = client or httpx.Client(timeout=45)
+    http = client or httpx.Client(timeout=60)
+    generation: dict[str, Any] = {"temperature": 0.2}
+    if thinking_level:
+        generation["thinking_level"] = thinking_level
     started = time.perf_counter()
     try:
         for round_no in range(1, MAX_ROUNDS + 1):
@@ -114,7 +118,7 @@ def ask(
                 "input": steps,
                 "tools": TOOLS,
                 "store": False,
-                "generation_config": {"temperature": 0.2},
+                "generation_config": generation,
             }
             t0 = time.perf_counter()
             try:
