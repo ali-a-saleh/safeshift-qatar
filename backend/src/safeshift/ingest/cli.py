@@ -125,6 +125,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--end", type=date.fromisoformat, required=True)
 
     sub.add_parser("refresh-forecasts", help="replace the live forecast")
+    p = sub.add_parser("plan-site", help="hourly safe/caution/stop plan for a location")
+    p.add_argument("--lat", type=float, required=True)
+    p.add_argument("--lon", type=float, required=True)
+
     sub.add_parser("summary", help="print what the database holds")
     sub.add_parser("reset-wbgt", help="delete all stored WBGT (before recomputing)")
     sub.add_parser("wbgt-report", help="hours over 32.1 °C and extremes per month")
@@ -143,6 +147,11 @@ def main(argv: list[str] | None = None) -> int:
         with engine.connect() as conn:
             for item, value in conn.execute(text(SUMMARY_SQL)):
                 print(f"{item:40} {value}")
+        return 0
+    if args.command == "plan-site":
+        from safeshift.planning import format_plan, plan_site
+
+        print(format_plan(plan_site(engine, args.lat, args.lon)))
         return 0
     if args.command == "reset-wbgt":
         with engine.begin() as conn:

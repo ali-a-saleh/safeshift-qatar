@@ -1,7 +1,4 @@
-"""Specification for the work-rules engine (safeshift/rules.py).
-
-These tests are skipped until the engine is implemented, so CI stays green meanwhile.
-"""
+"""Specification for the work-rules engine (safeshift/rules.py)."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -15,11 +12,6 @@ from safeshift.rules import (
     assess_hour,
     longest_safe_window,
 )
-
-try:
-    assess_hour(datetime(2026, 1, 1, 8, tzinfo=QATAR_TZ), 20.0)
-except NotImplementedError:
-    pytest.skip("rules engine not implemented yet (exercise)", allow_module_level=True)
 
 
 def q(month: int, day: int, hour: int, minute: int = 0) -> datetime:

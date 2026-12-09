@@ -20,6 +20,7 @@ on:
           - compute-wbgt-historical-forecast
           - refresh-forecasts
           - wbgt-report
+          - plan-site
           - reset-wbgt
           - summary
       start:
@@ -28,6 +29,12 @@ on:
       end:
         description: End date (YYYY-MM-DD), for backfills
         default: "2026-11-30"
+      lat:
+        description: Latitude, for plan-site
+        default: "25.2854"
+      lon:
+        description: Longitude, for plan-site
+        default: "51.5310"
   schedule:
     - cron: "41 2 * * *" # 05:41 Qatar time
 
@@ -65,6 +72,8 @@ jobs:
           JOB: ${{ inputs.job }}
           START: ${{ inputs.start }}
           END: ${{ inputs.end }}
+          LAT: ${{ inputs.lat }}
+          LON: ${{ inputs.lon }}
         run: |
           case "$JOB" in
             setup) safeshift-ingest migrate && safeshift-ingest setup-grid ;;
@@ -77,6 +86,7 @@ jobs:
             compute-wbgt-historical-forecast) safeshift-ingest compute-wbgt --dataset historical-forecast --start "$START" --end "$END" ;;
             refresh-forecasts) safeshift-ingest refresh-forecasts ;;
             wbgt-report) safeshift-ingest wbgt-report ;;
+            plan-site) safeshift-ingest plan-site --lat "$LAT" --lon "$LON" ;;
             reset-wbgt) safeshift-ingest reset-wbgt ;;
             summary) ;;
           esac
