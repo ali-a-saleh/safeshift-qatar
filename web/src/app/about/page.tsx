@@ -119,8 +119,11 @@ export default function About() {
           <p className="mt-3 max-w-[66ch] text-lg leading-relaxed">
             SafeShift is a planning forecast. The law expects WBGT to be measured on site, and a
             forecast for an 11 km grid square can&apos;t see the shade of a building or the heat off
-            fresh asphalt. A page measuring the forecast&apos;s accuracy against airport observations
-            is being built.
+            fresh asphalt. See{" "}
+            <Link href="/accuracy" className="underline">
+              how accurate the forecast has been
+            </Link>{" "}
+            against what Doha&apos;s airports measured.
           </p>
         </section>
 

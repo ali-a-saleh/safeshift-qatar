@@ -31,7 +31,8 @@ LAT, LON = 25.3, 51.6  # near Hamad airport
 def synthetic_year(dry_afternoon_bias: float, seed: int = 1) -> pd.DataFrame:
     """One SYNTHETIC year of hourly 'truth', forecast and observation at one point."""
     rng = np.random.default_rng(seed)
-    ts = pd.date_range("2025-12-01", "2026-11-30 23:00", freq="h", tz="UTC")
+    # Runs past the test period on purpose: those hours must not be used for training.
+    ts = pd.date_range("2025-12-01", "2026-12-09 23:00", freq="h", tz="UTC")
     local_hour = ((ts.hour + 3) % 24).to_numpy()
     day = ts.day_of_year.to_numpy()
     season = -np.cos(2 * np.pi * (day - 15) / 365)  # -1 in January, +1 in July
@@ -79,6 +80,7 @@ def test_finds_and_fixes_a_planted_dry_bias() -> None:
     v = result.report["variants"]
     assert result.deployed, result.reason
     assert result.report["test"]["rows"] == 91 * 24  # 1 Sep to 30 Nov
+    assert result.report["train"]["end"] == "2026-08-31"  # nothing after the test starts
     # Raw forecast is too dry, so its WBGT runs low in the afternoon...
     assert v["raw"]["dewpoint"]["bias"] < -1.0  # -4 °C for 7 of 24 hours
     assert v["raw"]["wbgt_bias_by_hour"][14] < -1.0

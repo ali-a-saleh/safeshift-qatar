@@ -8,7 +8,8 @@ happened), then corrects the live forecast.
 
 How it is judged (fixed before any result was seen):
 
-* Hold out 1 September to 30 November 2026 (Qatar dates) for testing; train on the rest.
+* Hold out 1 September to 30 November 2026 (Qatar dates) for testing; train only on the
+  hours before it.
 * Compare the raw forecast, a per-hour average-bias correction, and gradient boosting.
 * Deploy the correction only if, on the test period, it misses no more stop hours than the
   raw forecast and has a lower WBGT error. Otherwise no correction is used.
@@ -230,8 +231,9 @@ def train_and_evaluate(pairs: pd.DataFrame) -> Result:
     if pairs.empty:
         return Result(False, "no paired forecast and airport data yet", {"rows": 0}, None)
     pairs = pairs.dropna(subset=["wbgt_fc", "wbgt_obs"])
-    in_test = (pairs["qatar_date"] >= TEST_START) & (pairs["qatar_date"] <= TEST_END)
-    train, test = pairs[~in_test], pairs[in_test]
+    # Train only on hours before the test period, so the model never sees anything later.
+    train = pairs[pairs["qatar_date"] < TEST_START]
+    test = pairs[(pairs["qatar_date"] >= TEST_START) & (pairs["qatar_date"] <= TEST_END)]
     report: dict[str, Any] = {
         "train": {"rows": len(train), "start": _d(train), "end": _d(train, last=True)},
         "test": {"rows": len(test), "start": TEST_START.isoformat(), "end": TEST_END.isoformat()},
