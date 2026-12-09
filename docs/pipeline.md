@@ -48,9 +48,10 @@ Loaded into the hosted database (Neon, Frankfurt) on 6 December 2026, for
 | Doha airport (OTBD) observations | 8,760 | 100% of hours | 0 |
 
 Database size: 286 MB of the 1 GB free tier. The live 7-day forecast (22,008 weather rows,
-3,840 air-quality rows) is replaced twice a day. GitHub often starts free scheduled jobs
-hours late (8-11 hours observed in December 2026), so the site planner warns when the
-forecast it uses is more than 18 hours old.
+3,840 air-quality rows) is replaced every 6 hours. GitHub often starts free scheduled jobs
+hours late and sometimes skips them (in December 2026 only one of two daily runs happened),
+so runs are frequent and the site planner warns when the forecast it uses is more than 18
+hours old.
 
 The archived forecast load was interrupted once and restarted; the resume logic skipped
 the 61 chunks already complete and loaded the remaining 107.
@@ -80,4 +81,4 @@ safeshift-ingest summary
 ```
 
 On GitHub, the `Ingest` workflow runs the same commands against the hosted database
-(`DATABASE_URL` secret) and refreshes forecasts twice a day.
+(`DATABASE_URL` secret) and refreshes forecasts every 6 hours.

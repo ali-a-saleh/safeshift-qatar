@@ -20,7 +20,9 @@ from safeshift.ingest.grid_setup import WEATHER_GRID
 from safeshift.rules import QATAR_TZ, Decision, Status, assess_hour, longest_safe_window
 
 MAX_DISTANCE_KM = 15.0  # farther than this from every grid point means outside Qatar
-STALE_AFTER = timedelta(hours=18)  # forecasts refresh twice a day; older means a missed run
+STALE_AFTER = timedelta(
+    hours=18
+)  # forecasts refresh every 6 hours; older means several missed runs
 
 
 @dataclass(frozen=True)

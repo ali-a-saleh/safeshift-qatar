@@ -1,6 +1,6 @@
 # Forecast correction (week 6)
 
-Code: `backend/src/safeshift/ml/correction.py`. Runs after every twice-daily refresh
+Code: `backend/src/safeshift/ml/correction.py`. Runs after every forecast refresh (every 6 hours)
 (`safeshift-ingest correct-forecasts`). Results: the site's Accuracy page and `GET /accuracy`.
 
 ## Idea

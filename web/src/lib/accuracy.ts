@@ -39,7 +39,7 @@ export const VARIANT_LABEL: Record<VariantName, string> = {
 
 const API = (process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
-/** Latest run, cached by the site for an hour (the correction retrains twice a day). */
+/** Latest run, cached by the site for an hour (the correction retrains every 6 hours). */
 export async function getAccuracy(): Promise<Accuracy | null> {
   "use cache";
   try {

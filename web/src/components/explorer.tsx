@@ -69,7 +69,7 @@ export default function Explorer() {
       fetch("/qatar.geojson", { signal: ctl.signal }).then((r) => r.json()),
     ])
       .then(([s, geo]) => {
-        if (s.times.length === 0) setError("The forecast hasn't loaded yet. It refreshes twice a day.");
+        if (s.times.length === 0) setError("The forecast hasn't loaded yet. It refreshes every 6 hours.");
         setSeries(s);
         setLand(geo.features[0].geometry.coordinates as LandShape);
       })

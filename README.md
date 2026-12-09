@@ -12,7 +12,7 @@ around the dangerous hours.
 
 > **Status: in development (week 6 of 8 done).** A year of hourly weather, dust and
 > airport observations for all of Qatar is in PostGIS, with WBGT computed for every hour and
-> refreshed twice a day. The WBGT model matches OSHA's calculator to within 0.001 °C. A FastAPI
+> refreshed every 6 hours. The WBGT model matches OSHA's calculator to within 0.001 °C. A FastAPI
 > backend serves the map, forecasts, history, accounts and saved sites, and a Next.js site shows
 > the risk map and an hour-by-hour site planner. Both are deployed (see
 > [docs/deployment.md](docs/deployment.md)). An airport-calibrated ML correction is tested at

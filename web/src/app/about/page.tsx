@@ -107,7 +107,7 @@ export default function About() {
         <section className="mt-14">
           <h2 className="font-condensed text-3xl font-semibold">Where the numbers come from</h2>
           <ul className="mt-4 max-w-[66ch] list-disc space-y-2 pl-5 text-lg">
-            <li>Hourly weather forecasts from Open-Meteo on a 0.1° grid (about 11 km) across Qatar, refreshed twice a day.</li>
+            <li>Hourly weather forecasts from Open-Meteo on a 0.1° grid (about 11 km) across Qatar, refreshed every 6 hours.</li>
             <li>Dust forecasts from the Copernicus Atmosphere Monitoring Service (CAMS).</li>
             <li>A year of past weather (ERA5 reanalysis) and observations from Hamad and Doha international airports, for checking accuracy.</li>
             <li>Qatar&apos;s coastline from geoBoundaries (OpenStreetMap contributors). Base map by OpenFreeMap.</li>

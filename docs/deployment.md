@@ -5,7 +5,7 @@
 | Website (`web/`) | Vercel | https://safeshift-qatar.vercel.app | Hobby (free) |
 | API (`backend/`, Docker) | Render, Frankfurt | https://safeshift-api.onrender.com | Free |
 | Database | Neon (PostgreSQL + PostGIS), Frankfurt | private | Free |
-| Data refresh | GitHub Actions `ingest.yml`, twice a day | | Free |
+| Data refresh | GitHub Actions `ingest.yml`, every 6 hours | | Free |
 
 ## Settings (no values in this repo)
 

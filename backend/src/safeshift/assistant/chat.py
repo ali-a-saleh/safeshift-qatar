@@ -8,6 +8,7 @@ the results back, and the loop ends when the model answers in text.
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import time
 from collections import deque
@@ -22,6 +23,7 @@ from safeshift.assistant.tools import PLACES, RUNNERS, SOURCE_LABEL, TOOLS, Tool
 from safeshift.rules import QATAR_TZ
 
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+log = logging.getLogger("uvicorn.error")  # shows in the server log
 MAX_ROUNDS = 5
 
 SYSTEM = """You are SafeShift's assistant. SafeShift forecasts heat stress (WBGT) for outdoor \
@@ -103,8 +105,9 @@ def ask(
     used: list[str] = []
     own = client is None
     http = client or httpx.Client(timeout=45)
+    started = time.perf_counter()
     try:
-        for _ in range(MAX_ROUNDS):
+        for round_no in range(1, MAX_ROUNDS + 1):
             body = {
                 "model": model,
                 "system_instruction": system,
@@ -113,6 +116,7 @@ def ask(
                 "store": False,
                 "generation_config": {"temperature": 0.2},
             }
+            t0 = time.perf_counter()
             try:
                 res = http.post(URL, json=body, headers={"x-goog-api-key": api_key})
             except httpx.HTTPError as exc:
@@ -126,6 +130,13 @@ def ask(
                     502, f"The assistant service returned an error ({res.status_code})."
                 )
             data = res.json()
+            log.info(
+                "assistant: round %d, model %.1f s, status %d, steps %s",
+                round_no,
+                time.perf_counter() - t0,
+                res.status_code,
+                [st.get("type") for st in data.get("steps", [])],
+            )
             out_steps = [s for s in data.get("steps", []) if s.get("type") != "user_input"]
             calls = [s for s in out_steps if s.get("type") == "function_call"]
             if not calls:
@@ -134,6 +145,7 @@ def ask(
                 )
                 if not text_out.strip():
                     raise AssistantError(502, "The assistant returned an empty answer.")
+                log.info("assistant: answered in %.1f s", time.perf_counter() - started)
                 return Answer(text_out.strip(), [SOURCE_LABEL[n] for n in dict.fromkeys(used)])
             steps += out_steps  # keep the model's own steps exactly as received
             for call in calls:
@@ -142,6 +154,7 @@ def ask(
                 if isinstance(args, str):
                     args = json.loads(args or "{}")
                 runner = RUNNERS.get(name)
+                t1 = time.perf_counter()
                 try:
                     if runner is None:
                         raise ToolError(f"No tool called {name}.")
@@ -149,6 +162,7 @@ def ask(
                     used.append(name)
                 except ToolError as exc:
                     result = {"error": str(exc)}
+                log.info("assistant: tool %s %.1f s", name, time.perf_counter() - t1)
                 steps.append(
                     {
                         "type": "function_result",

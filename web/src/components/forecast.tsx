@@ -240,7 +240,7 @@ export function HourTable({ hours }: { hours: Hour[] }) {
 export function ForecastView({ forecast, place }: { forecast: Forecast; place: string }) {
   const g = forecast.grid_point;
   if (forecast.hours.length === 0) {
-    return <p className="text-ink-soft">There&apos;s no forecast stored for this location yet. It refreshes twice a day.</p>;
+    return <p className="text-ink-soft">There&apos;s no forecast stored for this location yet. It refreshes every 6 hours.</p>;
   }
   const first = forecast.days[0];
   return (

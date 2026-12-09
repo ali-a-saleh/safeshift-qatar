@@ -11,6 +11,7 @@ describe("Formatted", () => {
   it("renders bold and lists without interpreting HTML", () => {
     const { container } = render(<Formatted text={"**Stop** 12:00–14:00.\n- Water\n- Shade\n<img src=x onerror=alert(1)>"} />);
     expect(container.querySelector("strong")).toHaveTextContent("Stop");
+    expect(container.querySelector("em")).toBeNull();
     expect(container.querySelectorAll("li")).toHaveLength(2);
     expect(container.querySelector("img")).toBeNull();
     expect(container).toHaveTextContent("<img src=x onerror=alert(1)>");
@@ -54,5 +55,13 @@ describe("Assistant", () => {
     render(<Assistant />);
     await userEvent.type(screen.getByLabelText("Your question"), "hi{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent("isn't set up yet");
+  });
+});
+
+describe("Formatted italics", () => {
+  it("renders *italic* source notes", () => {
+    const { container } = render(<Formatted text={"Safe all day.\n*Data used: Forecast for Lusail.*"} />);
+    expect(container.querySelector("em")).toHaveTextContent("Data used: Forecast for Lusail.");
+    expect(container).not.toHaveTextContent("*");
   });
 });
