@@ -45,6 +45,21 @@ Send the token as `Authorization: Bearer <token>`.
 | `GET /sites/{id}` | One site. | 404 |
 | `DELETE /sites/{id}` | 204. | 404 |
 | `GET /sites/{id}/forecast` | Same shape as `/forecast`, for the site's location. | 404 |
+| `POST /sites/{id}/calendar/reset` | The site with a new calendar code; the old feed link stops working. | 404 |
+
+## Calendar feeds (no login)
+
+`GET /calendar/{code}.ics` returns an iCalendar (RFC 5545) feed for one saved site: one event
+per run of caution or stop hours in the forecast, named "Stop outdoor work: {site}" or "Heat
+caution: {site}", with the peak WBGT and the reasons, and a reminder an hour before each stop.
+Calendar apps poll it (the feed asks for every 6 hours; the response may be cached 15 minutes).
+Event ids are stable across refreshes, so an updated forecast moves events instead of
+duplicating them.
+
+The code is 64 random hex characters (256 bits) made by the database for each site, so the
+link works as a password: anyone holding it can read that site's warnings, nothing else. It
+appears in request paths, so it can show up in server and proxy logs; resetting it is the
+remedy. An unknown or malformed code returns 404.
 
 Another user's site returns 404, the same as a site that does not exist, so ids cannot be
 probed.

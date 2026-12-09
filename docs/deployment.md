@@ -40,3 +40,10 @@ to start again. Two things keep the site usable:
   instantly even while the API sleeps. Each refresh also wakes the API.
 - Pages that call the API directly (planner, login, saved sites) show a short "waking the
   server" message if a request takes more than a few seconds.
+
+## Calendar feed links
+
+Feed URLs (`/calendar/{code}.ics`) carry their secret in the path, so Render's request logs
+contain them. Treat the logs as sensitive; a user who thinks a link leaked can reset it on
+My sites. Database migrations (including the one that adds these codes) run when the API
+container starts.

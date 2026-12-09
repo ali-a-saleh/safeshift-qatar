@@ -17,10 +17,16 @@ The API must be running and its `SAFESHIFT_CORS_ORIGINS` must include the site's
 
 | Path | What it does |
 | --- | --- |
-| `/` | Map of Qatar. Each forecast grid point (0.1°, about 11 km apart) is a circle coloured safe, caution or stop for the chosen hour. A slider moves through the forecast hours. Clicking a point shows its WBGT, air temperature, humidity and reasons; clicking anywhere offers "Plan work here". |
-| `/plan?lat=&lon=` | Site planner. Quick buttons for main work areas, coordinates, or the browser's location. For the nearest grid point it shows one card per day (hours by status, best safe window, peak WBGT), an hourly WBGT bar chart with the 30.1 and 32.1 °C lines, and a table of every hour with the reasons. Warns when the forecast is over 18 hours old. Signed-in users can save the location as a site. |
-| `/sites` | Saved sites for the signed-in user: open a site's forecast or delete it. |
+| `/` | Map of Qatar. A smooth WBGT field blended from the forecast grid (inverse-distance weighting over the 4 nearest points, clipped to the coastline), with the 32.1 °C edge traced. A heat strip plays the forecast hour by hour; a panel gives the country-wide verdict. Clicking anywhere offers "Plan work here". |
+| `/plan?lat=&lon=` | Site planner: a plain verdict per day, a 24-hour status ribbon for each day, the WBGT curve against 30.1 and 32.1 °C, and every hour with its reasons. Warns when the forecast is over 18 hours old. Signed-in users can save the location. |
+| `/sites` | Saved sites: today's ribbon for each, the next warning across all sites, and a calendar feed per site (subscribe on the device, add to Google Calendar, copy, or reset the link). |
+| `/accuracy` | The latest backtest against airport observations and the correction model's result. |
+| `/assistant` | Arabic/English questions answered from SafeShift's data. |
+| `/about` | How the forecast and rules work, and the limits. |
 | `/login` | Log in or create an account. |
+
+Also: a link-preview image (`opengraph-image.tsx`), a page-not-found page, and short
+navigation labels on phones.
 
 Times are always shown in **Qatar time**, whatever the viewer's own time zone, because the
 midday ban is defined in Qatar time. Status is always written as a word as well as a colour,
