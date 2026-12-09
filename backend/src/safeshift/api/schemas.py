@@ -166,6 +166,11 @@ class SiteOut(BaseModel):
     lat: float
     lon: float
     created_at: datetime
+    calendar_token: str = Field(
+        description="Secret code for this site's calendar feed, GET /calendar/{code}.ics. "
+        "Anyone with it can read the site's warnings; reset it with POST "
+        "/sites/{id}/calendar/reset."
+    )
 
 
 class AccuracyOut(BaseModel):

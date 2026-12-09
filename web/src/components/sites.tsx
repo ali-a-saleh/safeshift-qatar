@@ -9,6 +9,7 @@ import { ApiError, api, type Forecast, type Site } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { STATUS, formatDay, formatHour, qatarDate } from "@/lib/format";
 import { describeDay } from "@/lib/verdict";
+import { CalendarAlerts, NextWarning } from "./calendar-alerts";
 
 function TodayRibbon({ forecast }: { forecast: Forecast }) {
   const day = forecast.days[0]?.date;
@@ -97,6 +98,8 @@ export function Sites() {
     );
   }
   return (
+    <div className="space-y-5">
+    <NextWarning sites={sites} forecasts={forecasts} />
     <ul className="divide-y divide-rule border-y border-rule">
       {sites.map((s) => {
         const f = forecasts[s.id];
@@ -112,6 +115,13 @@ export function Sites() {
               {f === undefined && <p className="text-ink-soft">Loading today&apos;s forecast…</p>}
               {f === "error" && <p className="text-stop">Couldn&apos;t load this site&apos;s forecast.</p>}
               {f && f !== "error" && <TodayRibbon forecast={f} />}
+              {token && (
+                <CalendarAlerts
+                  site={s}
+                  token={token}
+                  onReset={(updated) => setSites((list) => list?.map((x) => (x.id === updated.id ? updated : x)) ?? null)}
+                />
+              )}
             </div>
             <div className="flex items-center gap-3">
               <Link
@@ -140,5 +150,6 @@ export function Sites() {
         );
       })}
     </ul>
+    </div>
   );
 }

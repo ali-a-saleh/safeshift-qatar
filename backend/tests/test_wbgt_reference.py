@@ -27,7 +27,8 @@ TOLERANCE_C = 1e-3
 
 @pytest.fixture(scope="module")
 def ref() -> dict[str, np.ndarray]:
-    rows = list(csv.DictReader(DATA.open()))
+    with DATA.open() as f:
+        rows = list(csv.DictReader(f))
     cols = {k: np.array([float(r[k]) for r in rows]) for k in rows[0]}
     cols["time"] = np.array(
         [

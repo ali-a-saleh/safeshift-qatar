@@ -5,6 +5,7 @@ import { barlow, barlowCondensed, notoArabic } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://safeshift-qatar.vercel.app"),
   title: { default: "SafeShift Qatar: when can your crew work outside?", template: "%s | SafeShift Qatar" },
   description:
     "Hour-by-hour heat-stress (WBGT) forecasts for every work site in Qatar, checked against the summer midday ban and the 32.1 °C stop limit.",

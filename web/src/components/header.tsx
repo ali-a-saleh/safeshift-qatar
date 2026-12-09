@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 
 const LINKS = [
-  { href: "/", label: "Map" },
-  { href: "/plan", label: "Plan a site" },
-  { href: "/sites", label: "My sites" },
-  { href: "/assistant", label: "Ask" },
-  { href: "/accuracy", label: "Accuracy" },
-  { href: "/about", label: "How it works" },
+  { href: "/", label: "Map", short: "Map" },
+  { href: "/plan", label: "Plan a site", short: "Plan" },
+  { href: "/sites", label: "My sites", short: "Sites" },
+  { href: "/assistant", label: "Ask", short: "Ask" },
+  { href: "/accuracy", label: "Accuracy", short: "Accuracy" },
+  { href: "/about", label: "How it works", short: "About" },
 ];
 
 /** The mark: a heat-stress warning sign reduced to a sun inside a rounded triangle. */
@@ -69,9 +69,9 @@ export function Header() {
             key={l.href}
             href={l.href}
             aria-current={path === l.href ? "page" : undefined}
-            className="px-2 py-1 text-white/70 aria-[current=page]:font-semibold aria-[current=page]:text-white"
+            className="px-1.5 py-1 text-white/70 aria-[current=page]:font-semibold aria-[current=page]:text-white"
           >
-            {l.label}
+            {l.short}
           </Link>
         ))}
       </nav>

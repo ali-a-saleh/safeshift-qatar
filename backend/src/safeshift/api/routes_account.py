@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -15,8 +18,14 @@ from safeshift.api.security import (
     hash_password,
     verify_password,
 )
+from safeshift.calendar import build_feed
 
 router = APIRouter()
+
+# Same expression as migration 0005: 64 hex characters (256 random bits).
+RANDOM_TOKEN = (
+    "replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')"
+)
 
 
 # ----------------------------------------------------------------------------- auth
@@ -69,7 +78,7 @@ def me(user: CurrentUser) -> schemas.UserOut:
 
 # ----------------------------------------------------------------------------- sites
 
-_SITE_COLUMNS = "id, name, lat, lon, created_at"
+_SITE_COLUMNS = "id, name, lat, lon, created_at, calendar_token"
 
 
 def _site_or_404(engine: EngineDep, user_id: int, site_id: int) -> schemas.SiteOut:
@@ -152,3 +161,55 @@ def delete_site(site_id: int, user: CurrentUser, engine: EngineDep) -> Response:
 def site_forecast(site_id: int, user: CurrentUser, engine: EngineDep) -> schemas.ForecastOut:
     site = _site_or_404(engine, user.id, site_id)
     return services.forecast_for(engine, site.lat, site.lon)
+
+
+@router.post("/sites/{site_id}/calendar/reset", response_model=schemas.SiteOut, tags=["sites"])
+def reset_calendar(site_id: int, user: CurrentUser, engine: EngineDep) -> schemas.SiteOut:
+    """Give the site's calendar feed a new secret code; the old link stops working."""
+    with engine.begin() as conn:
+        row = conn.execute(
+            text(
+                f"""
+                UPDATE site SET calendar_token = {RANDOM_TOKEN}
+                WHERE id = :id AND user_id = :u RETURNING {_SITE_COLUMNS}
+                """
+            ),
+            {"id": site_id, "u": user.id},
+        ).one_or_none()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "site not found")
+    return schemas.SiteOut(**row._mapping)
+
+
+@router.get(
+    "/calendar/{token}.ics",
+    response_class=Response,
+    tags=["sites"],
+    responses={200: {"content": {"text/calendar": {}}}},
+)
+def calendar_feed(token: str, engine: EngineDep, settings: SettingsDep) -> Response:
+    """A saved site's upcoming caution and stop periods, for calendar apps. No login: the
+    secret code in the address is the key."""
+    if not re.fullmatch(r"[0-9a-f]{64}", token):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "calendar not found")
+    with engine.connect() as conn:
+        site = conn.execute(
+            text("SELECT name, lat, lon FROM site WHERE calendar_token = :t"), {"t": token}
+        ).one_or_none()
+    if site is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "calendar not found")
+    forecast = services.forecast_for(engine, site.lat, site.lon)
+    body = build_feed(
+        site_name=site.name,
+        lat=site.lat,
+        lon=site.lon,
+        forecast=forecast,
+        token=token,
+        site_url=settings.cors_origins[0] if settings.cors_origins else "",
+        now=datetime.now(UTC),
+    )
+    return Response(
+        body,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Cache-Control": "private, max-age=900", "Referrer-Policy": "no-referrer"},
+    )

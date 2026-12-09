@@ -695,6 +695,11 @@
       },
       "SiteOut": {
         "properties": {
+          "calendar_token": {
+            "description": "Secret code for this site's calendar feed, GET /calendar/{code}.ics. Anyone with it can read the site's warnings; reset it with POST /sites/{id}/calendar/reset.",
+            "title": "Calendar Token",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -722,7 +727,8 @@
           "name",
           "lat",
           "lon",
-          "created_at"
+          "created_at",
+          "calendar_token"
         ],
         "title": "SiteOut",
         "type": "object"
@@ -1014,6 +1020,45 @@
         "summary": "Register",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/calendar/{token}.ics": {
+      "get": {
+        "description": "A saved site's upcoming caution and stop periods, for calendar apps. No login: the\nsecret code in the address is the key.",
+        "operationId": "calendar_feed_calendar__token__ics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/calendar": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calendar Feed",
+        "tags": [
+          "sites"
         ]
       }
     },
@@ -1460,6 +1505,54 @@
           }
         ],
         "summary": "Get Site",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/sites/{site_id}/calendar/reset": {
+      "post": {
+        "description": "Give the site's calendar feed a new secret code; the old link stops working.",
+        "operationId": "reset_calendar_sites__site_id__calendar_reset_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reset Calendar",
         "tags": [
           "sites"
         ]
