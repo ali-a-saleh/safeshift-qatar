@@ -68,6 +68,27 @@ class MapTimesOut(BaseModel):
     times: list[datetime]
 
 
+class SeriesPointOut(BaseModel):
+    id: int
+    lat: float
+    lon: float
+
+
+class MapSeriesOut(BaseModel):
+    """Every forecast hour at every grid point, compact enough to animate in the browser.
+
+    wbgt[h][p] and status[h][p] belong to times[h] and points[p]. Status codes:
+    0 safe, 1 caution, 2 stop.
+    """
+
+    issued_at: datetime | None
+    points: list[SeriesPointOut]
+    times: list[datetime]
+    wbgt: list[list[float | None]]
+    status: list[list[int]]
+    ban: list[bool] = Field(description="Hour falls inside the summer midday ban")
+
+
 class FeatureCollection(BaseModel):
     """GeoJSON (RFC 7946); coordinates are [longitude, latitude]."""
 

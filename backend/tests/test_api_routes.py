@@ -293,3 +293,36 @@ def test_site_limit(client: TestClient) -> None:
             client.post("/sites", headers=h, json={"name": f"site {i}", **DOHA}).status_code == 201
         )
     assert client.post("/sites", headers=h, json={"name": "one more", **DOHA}).status_code == 409
+
+
+def test_map_series_endpoint(client: TestClient, clean_data: Engine, grid: dict[str, int]) -> None:
+    start = store_forecast(clean_data, [33.0, 31.0, None])
+    body = client.get("/map/series").json()
+    n = grid["wx_0.10"]
+    assert len(body["points"]) == n
+    assert [datetime.fromisoformat(t) for t in body["times"]] == [
+        start + timedelta(hours=i) for i in range(3)
+    ]
+    assert body["wbgt"][0] == [33.0] * n
+    # 2 stop, 1 caution; missing WBGT is caution.
+    assert body["status"][1] == [1] * n and body["status"][2] == [1] * n
+    assert body["status"][0][0] == 2
+    assert len(body["ban"]) == 3
+
+
+def test_map_series_flags_summer_ban_hours(clean_data: Engine, grid: dict[str, int]) -> None:
+    from safeshift.api.services import map_series
+
+    noon = datetime(2026, 7, 15, 9, tzinfo=UTC)  # 12:00 Qatar time
+    with clean_data.begin() as conn:
+        conn.execute(text("DELETE FROM weather_forecast"))
+        conn.execute(
+            text(
+                "INSERT INTO weather_forecast (point_id, ts, issued_at, wbgt) "
+                "SELECT id, :ts, :ts, 25 FROM grid_point WHERE grid = 'wx_0.10'"
+            ),
+            [{"ts": noon - timedelta(hours=4)}, {"ts": noon}],
+        )
+    s = map_series(clean_data, now=noon - timedelta(hours=4))
+    assert s.ban == [False, True]  # 08:00 is allowed, 12:00 is in the ban
+    assert set(s.status[1]) == {2}

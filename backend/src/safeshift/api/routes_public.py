@@ -46,6 +46,12 @@ def map_times(engine: EngineDep) -> schemas.MapTimesOut:
     return services.map_times(engine)
 
 
+@router.get("/map/series", response_model=schemas.MapSeriesOut, tags=["map"])
+def map_series(engine: EngineDep) -> schemas.MapSeriesOut:
+    """Every forecast hour at every grid point in one compact response, for animation."""
+    return services.map_series(engine)
+
+
 @router.get("/map/wbgt", response_model=schemas.FeatureCollection, tags=["map"])
 def map_wbgt(
     engine: EngineDep,

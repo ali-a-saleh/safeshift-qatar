@@ -58,14 +58,17 @@ export function formatNumber(v: number | null | undefined, digits = 1): string {
   return v === null || v === undefined ? "–" : v.toFixed(digits);
 }
 
-export const STATUS: Record<Status, { label: string; colour: string; text: string }> = {
-  safe: { label: "Safe", colour: "#1a9850", text: "Normal outdoor work." },
+// `colour` fills cells and dots; `ink` is the darker shade for status words on light
+// backgrounds, so text keeps at least 4.5:1 contrast.
+export const STATUS: Record<Status, { label: string; colour: string; ink: string; text: string }> = {
+  safe: { label: "Safe", colour: "#00843d", ink: "#006b32", text: "Normal outdoor work." },
   caution: {
     label: "Caution",
-    colour: "#f4a11d",
+    colour: "#f2a900",
+    ink: "#8a5a00",
     text: "Close to the limit: extra water, shade and rest breaks.",
   },
-  stop: { label: "Stop", colour: "#d73027", text: "Outdoor work must stop." },
+  stop: { label: "Stop", colour: "#c8102e", ink: "#b00d28", text: "Outdoor work must stop." },
 };
 
 const REASONS: Record<string, string> = {

@@ -42,9 +42,17 @@ describe("Planner", () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(forecast()));
     vi.stubGlobal("fetch", fetchMock);
     renderPlanner();
-    expect(await screen.findByRole("heading", { name: "25.285° N, 51.531° E" })).toBeInTheDocument();
+    // Close to the Doha quick pick, so the verdict names Doha.
+    expect(await screen.findByText(/^Thu 10 Dec at Doha: Work 10:00–12:00\./)).toBeInTheDocument();
     expect(fetchMock.mock.calls[0][0]).toContain("/forecast?lat=25.2854&lon=51.531");
-    expect(screen.getByText(/to save this site/)).toBeInTheDocument(); // logged out
+    expect(screen.getByText(/to save this location/)).toBeInTheDocument(); // logged out
+  });
+
+  it("names a spot by the nearest place when it isn't one", async () => {
+    nav.params = new URLSearchParams("lat=25.22&lon=51.45") // about 11 km from Doha;
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(forecast())));
+    renderPlanner();
+    expect(await screen.findByText(/^Thu 10 Dec at this spot near Doha:/)).toBeInTheDocument();
   });
 
   it("shows the server's message for a point outside Qatar", async () => {
@@ -67,7 +75,7 @@ describe("Planner", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderPlanner();
     await userEvent.type(await screen.findByLabelText("Site name"), "Lusail tower");
-    await userEvent.click(screen.getByRole("button", { name: "Save site" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save to My sites" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Saved to My sites.");
     const post = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
     expect(JSON.parse(String(post[1]!.body))).toEqual({ name: "Lusail tower", lat: 25.2854, lon: 51.531 });

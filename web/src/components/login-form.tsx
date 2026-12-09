@@ -37,11 +37,11 @@ export function LoginForm() {
         }
       }}
     >
-      <label className="block text-sm">
+      <label className="block font-medium">
         Email
-        <input name="email" type="email" required autoComplete="email" className="mt-1 block w-full rounded border px-3 py-2" />
+        <input name="email" type="email" required autoComplete="email" className="mt-1 block w-full rounded-md border border-ink/25 bg-white px-3 py-2" />
       </label>
-      <label className="block text-sm">
+      <label className="block font-medium">
         Password
         <input
           name="password"
@@ -50,27 +50,27 @@ export function LoginForm() {
           minLength={mode === "register" ? 10 : undefined}
           maxLength={128}
           autoComplete={mode === "login" ? "current-password" : "new-password"}
-          className="mt-1 block w-full rounded border px-3 py-2"
+          className="mt-1 block w-full rounded-md border border-ink/25 bg-white px-3 py-2"
         />
-        {mode === "register" && <span className="text-xs text-neutral-500">At least 10 characters.</span>}
+        {mode === "register" && <span className="text-sm font-normal text-ink-soft">At least 10 characters.</span>}
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="border-l-4 border-stop bg-stop/10 p-2">
           {error}
         </p>
       )}
       <button
         type="submit"
         disabled={busy}
-        className="w-full rounded bg-neutral-900 py-2 font-medium text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"
+        className="w-full rounded-md bg-ink py-2.5 font-medium text-white hover:bg-ink/90 disabled:opacity-50"
       >
         {mode === "login" ? "Log in" : "Create account"}
       </button>
-      <p className="text-center text-sm">
+      <p className="text-center text-ink-soft">
         {mode === "login" ? "No account yet? " : "Already registered? "}
         <button
           type="button"
-          className="underline"
+          className="font-medium text-ink underline"
           onClick={() => {
             setMode(mode === "login" ? "register" : "login");
             setError(null);

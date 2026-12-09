@@ -391,6 +391,83 @@
         "title": "LoginIn",
         "type": "object"
       },
+      "MapSeriesOut": {
+        "description": "Every forecast hour at every grid point, compact enough to animate in the browser.\n\nwbgt[h][p] and status[h][p] belong to times[h] and points[p]. Status codes:\n0 safe, 1 caution, 2 stop.",
+        "properties": {
+          "ban": {
+            "description": "Hour falls inside the summer midday ban",
+            "items": {
+              "type": "boolean"
+            },
+            "title": "Ban",
+            "type": "array"
+          },
+          "issued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued At"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPointOut"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "status": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Status",
+            "type": "array"
+          },
+          "times": {
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "title": "Times",
+            "type": "array"
+          },
+          "wbgt": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Wbgt",
+            "type": "array"
+          }
+        },
+        "required": [
+          "issued_at",
+          "points",
+          "times",
+          "wbgt",
+          "status",
+          "ban"
+        ],
+        "title": "MapSeriesOut",
+        "type": "object"
+      },
       "MapTimesOut": {
         "properties": {
           "issued_at": {
@@ -440,6 +517,29 @@
           "password"
         ],
         "title": "RegisterIn",
+        "type": "object"
+      },
+      "SeriesPointOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "lat",
+          "lon"
+        ],
+        "title": "SeriesPointOut",
         "type": "object"
       },
       "SiteIn": {
@@ -922,6 +1022,28 @@
         "summary": "History",
         "tags": [
           "history"
+        ]
+      }
+    },
+    "/map/series": {
+      "get": {
+        "description": "Every forecast hour at every grid point in one compact response, for animation.",
+        "operationId": "map_series_map_series_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapSeriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Map Series",
+        "tags": [
+          "map"
         ]
       }
     },

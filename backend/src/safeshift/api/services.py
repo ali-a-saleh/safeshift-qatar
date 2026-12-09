@@ -12,8 +12,15 @@ from safeshift.api import schemas
 from safeshift.ingest.grid_setup import AIR_QUALITY_GRID
 from safeshift.planning import STALE_AFTER, DayPlan, GridMatch, nearest_grid_point
 
-__all__ = ["forecast_for", "history_for", "map_at", "map_times", "nearest_grid_point"]
-from safeshift.rules import QATAR_TZ, WBGT_LIMIT_C, Decision, Status, assess_hour
+__all__ = [
+    "forecast_for",
+    "history_for",
+    "map_at",
+    "map_series",
+    "map_times",
+    "nearest_grid_point",
+]
+from safeshift.rules import QATAR_TZ, WBGT_LIMIT_C, Decision, Reason, Status, assess_hour
 
 STATUS_NAME = {0: "safe", 1: "caution", 2: "stop"}
 
@@ -124,6 +131,47 @@ def map_times(engine: Engine, now: datetime | None = None) -> schemas.MapTimesOu
     return schemas.MapTimesOut(
         issued_at=rows[0].issued_at.astimezone(QATAR_TZ) if rows else None,
         times=[r.ts.astimezone(QATAR_TZ) for r in rows],
+    )
+
+
+def map_series(engine: Engine, now: datetime | None = None) -> schemas.MapSeriesOut:
+    """All forecast hours from now on, for every weather grid point, in one response."""
+    start = (now or datetime.now(UTC)).replace(minute=0, second=0, microsecond=0)
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                """
+                SELECT f.ts, f.issued_at, g.id, g.lat, g.lon, f.wbgt
+                FROM weather_forecast f JOIN grid_point g ON g.id = f.point_id
+                WHERE f.ts >= :s ORDER BY f.ts, g.id
+                """
+            ),
+            {"s": start},
+        ).all()
+    points: dict[int, schemas.SeriesPointOut] = {}
+    for r in rows:
+        points.setdefault(r.id, schemas.SeriesPointOut(id=r.id, lat=r.lat, lon=r.lon))
+    col = {pid: i for i, pid in enumerate(points)}
+    times: list[datetime] = []
+    wbgt: list[list[float | None]] = []
+    status: list[list[int]] = []
+    ban: list[bool] = []
+    for r in rows:
+        if not times or times[-1] != r.ts:
+            times.append(r.ts)
+            wbgt.append([None] * len(points))
+            status.append([int(Status.CAUTION)] * len(points))  # missing WBGT means caution
+            ban.append(Reason.SUMMER_MIDDAY_BAN in assess_hour(r.ts, 20.0).reasons)
+        d = assess_hour(r.ts, r.wbgt)
+        wbgt[-1][col[r.id]] = _round(r.wbgt)
+        status[-1][col[r.id]] = int(d.status)
+    return schemas.MapSeriesOut(
+        issued_at=rows[0].issued_at.astimezone(QATAR_TZ) if rows else None,
+        points=list(points.values()),
+        times=[t.astimezone(QATAR_TZ) for t in times],
+        wbgt=wbgt,
+        status=status,
+        ban=ban,
     )
 
 

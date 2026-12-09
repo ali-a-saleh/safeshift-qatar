@@ -1,17 +1,20 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Header } from "@/components/header";
 import { AuthProvider } from "@/lib/auth";
+import { barlow, barlowCondensed } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "SafeShift Qatar", template: "%s · SafeShift Qatar" },
+  title: { default: "SafeShift Qatar: when can your crew work outside?", template: "%s | SafeShift Qatar" },
   description:
-    "Heat-stress (WBGT) forecasts for outdoor work in Qatar: when work is safe, when to take care and when it must stop.",
+    "Hour-by-hour heat-stress (WBGT) forecasts for every work site in Qatar, checked against the summer midday ban and the 32.1 °C stop limit.",
 };
+
+export const viewport: Viewport = { themeColor: "#0d3540" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <AuthProvider>
           <Header />

@@ -135,6 +135,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/map/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Map Series
+         * @description Every forecast hour at every grid point in one compact response, for animation.
+         */
+        get: operations["map_series_map_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/map/times": {
         parameters: {
             query?: never;
@@ -393,6 +413,30 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * MapSeriesOut
+         * @description Every forecast hour at every grid point, compact enough to animate in the browser.
+         *
+         *     wbgt[h][p] and status[h][p] belong to times[h] and points[p]. Status codes:
+         *     0 safe, 1 caution, 2 stop.
+         */
+        MapSeriesOut: {
+            /**
+             * Ban
+             * @description Hour falls inside the summer midday ban
+             */
+            ban: boolean[];
+            /** Issued At */
+            issued_at: string | null;
+            /** Points */
+            points: components["schemas"]["SeriesPointOut"][];
+            /** Status */
+            status: number[][];
+            /** Times */
+            times: string[];
+            /** Wbgt */
+            wbgt: (number | null)[][];
+        };
         /** MapTimesOut */
         MapTimesOut: {
             /** Issued At */
@@ -409,6 +453,15 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** SeriesPointOut */
+        SeriesPointOut: {
+            /** Id */
+            id: number;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
         };
         /** SiteIn */
         SiteIn: {
@@ -695,6 +748,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    map_series_map_series_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapSeriesOut"];
                 };
             };
         };

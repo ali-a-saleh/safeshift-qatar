@@ -5,17 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, api, type Forecast } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { PLACES, nearestIndex } from "@/lib/places";
 import { ForecastView } from "./forecast";
-
-export const PLACES = [
-  { name: "Doha (Corniche)", lat: 25.2854, lon: 51.531 },
-  { name: "Lusail", lat: 25.42, lon: 51.49 },
-  { name: "Al Wakrah", lat: 25.1715, lon: 51.6034 },
-  { name: "Mesaieed", lat: 24.99, lon: 51.55 },
-  { name: "Al Khor", lat: 25.684, lon: 51.505 },
-  { name: "Ras Laffan", lat: 25.91, lon: 51.55 },
-  { name: "Dukhan", lat: 25.43, lon: 50.79 },
-];
 
 function parseCoord(v: string | null): number | null {
   if (v === null || v.trim() === "") return null;
@@ -53,6 +44,14 @@ export function Planner() {
     return () => ctl.abort();
   }, [lat, lon, key]);
 
+  const place = (() => {
+    if (siteName) return siteName;
+    if (lat === null || lon === null) return "";
+    const p = PLACES[nearestIndex(PLACES, lat, lon)];
+    const km = Math.hypot((p.lat - lat) * 111, (p.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180));
+    return km < 4 ? p.name : km < 25 ? `this spot near ${p.name}` : "this spot";
+  })();
+
   const go = (la: number, lo: number) => router.push(`/plan?lat=${la.toFixed(4)}&lon=${lo.toFixed(4)}`);
   const current = load.state !== "idle" && load.key === key ? load : null;
 
@@ -60,7 +59,7 @@ export function Planner() {
     <div className="space-y-6">
       <LocationPicker lat={lat} lon={lon} onPick={go} />
       {key === null && (
-        <p className="text-neutral-600">
+        <p className="text-ink-soft">
           Pick a place above, enter coordinates, or click a point on the{" "}
           <Link href="/" className="underline">
             map
@@ -68,21 +67,16 @@ export function Planner() {
           .
         </p>
       )}
-      {current?.state === "loading" && <p className="text-neutral-500">Loading forecast…</p>}
+      {current?.state === "loading" && <p className="text-ink-soft">Loading the forecast…</p>}
       {current?.state === "error" && (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="border-l-4 border-stop bg-stop/10 p-3">
           {current.message}
         </p>
       )}
       {current?.state === "done" && lat !== null && lon !== null && (
         <>
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-xl font-semibold">
-              {siteName ?? `${lat.toFixed(3)}° N, ${lon.toFixed(3)}° E`}
-            </h2>
-            {!siteName && <SaveSite lat={lat} lon={lon} />}
-          </div>
-          <ForecastView forecast={current.forecast} />
+          {!siteName && <SaveSite lat={lat} lon={lon} />}
+          <ForecastView forecast={current.forecast} place={place} />
         </>
       )}
     </div>
@@ -107,14 +101,14 @@ function LocationPicker({
             key={p.name}
             type="button"
             onClick={() => onPick(p.lat, p.lon)}
-            className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+            className="rounded-md border border-ink/20 bg-white px-3 py-1.5 font-medium hover:border-ink"
           >
             {p.name}
           </button>
         ))}
         <button
           type="button"
-          className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+          className="rounded-md border border-ink/20 bg-white px-3 py-1.5 font-medium hover:border-ink"
           onClick={() => {
             setGeoError(null);
             navigator.geolocation?.getCurrentPosition(
@@ -126,10 +120,10 @@ function LocationPicker({
           Use my location
         </button>
       </div>
-      {geoError && <p className="text-sm text-red-700">{geoError}</p>}
+      {geoError && <p className="text-stop">{geoError}</p>}
       <form
         key={`${lat},${lon}`}
-        className="flex flex-wrap items-end gap-2 text-sm"
+        className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
@@ -140,13 +134,13 @@ function LocationPicker({
       >
         <label className="flex flex-col">
           Latitude
-          <input name="lat" required inputMode="decimal" defaultValue={lat ?? ""} className="w-32 rounded border px-2 py-1" />
+          <input name="lat" required inputMode="decimal" defaultValue={lat ?? ""} className="mt-1 w-32 rounded-md border border-ink/25 bg-white px-2 py-1.5" />
         </label>
         <label className="flex flex-col">
           Longitude
-          <input name="lon" required inputMode="decimal" defaultValue={lon ?? ""} className="w-32 rounded border px-2 py-1" />
+          <input name="lon" required inputMode="decimal" defaultValue={lon ?? ""} className="mt-1 w-32 rounded-md border border-ink/25 bg-white px-2 py-1.5" />
         </label>
-        <button type="submit" className="rounded bg-neutral-900 px-3 py-1.5 font-medium text-white dark:bg-white dark:text-neutral-900">
+        <button type="submit" className="rounded-md bg-ink px-4 py-2 font-medium text-white hover:bg-ink/90">
           Show forecast
         </button>
       </form>
@@ -162,17 +156,17 @@ function SaveSite({ lat, lon }: { lat: number; lon: number }) {
 
   if (!user || !token) {
     return (
-      <p className="text-sm text-neutral-500">
+      <p className="text-ink-soft">
         <Link href="/login" className="underline">
           Log in
         </Link>{" "}
-        to save this site.
+        to save this location as one of your sites.
       </p>
     );
   }
   return (
     <form
-      className="flex flex-wrap items-center gap-2 text-sm"
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-rule bg-white/70 p-3"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -195,16 +189,16 @@ function SaveSite({ lat, lon }: { lat: number; lon: number }) {
         id="site-name"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Site name"
+        placeholder="Name this site, e.g. Lusail tower"
         required
         maxLength={80}
-        className="rounded border px-2 py-1"
+        className="rounded-md border border-ink/25 bg-white px-2 py-1.5"
       />
-      <button type="submit" disabled={busy} className="rounded border px-3 py-1 font-medium disabled:opacity-50">
-        Save site
+      <button type="submit" disabled={busy} className="rounded-md bg-ink px-3 py-1.5 font-medium text-white disabled:opacity-50">
+        Save to My sites
       </button>
       {msg && (
-        <span role="status" className={msg.ok ? "text-green-700" : "text-red-700"}>
+        <span role="status" className={msg.ok ? "text-safe" : "text-stop"}>
           {msg.text}
         </span>
       )}
