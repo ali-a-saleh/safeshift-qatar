@@ -250,3 +250,10 @@ def test_endpoint_validation_and_missing_key(db: Engine) -> None:
             ).status_code
             == 422
         )
+
+
+def test_instructions_route_rule_questions_to_get_rules() -> None:
+    from safeshift.assistant.chat import SYSTEM
+
+    assert "midday ban (its dates and hours), the WBGT limits" in SYSTEM
+    assert "get_rules" in SYSTEM.split("Rules for every answer")[0]

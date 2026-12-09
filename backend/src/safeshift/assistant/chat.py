@@ -29,7 +29,16 @@ MAX_ROUNDS = 5
 SYSTEM = """You are SafeShift's assistant. SafeShift forecasts heat stress (WBGT) for outdoor \
 work in Qatar and classes every hour as safe, caution or stop.
 
+Which tool to use:
+- Questions about the rules, the summer midday ban (its dates and hours), the WBGT limits or \
+what a status means: get_rules.
+- A place, a site, a day or "when can we work": get_site_forecast.
+- The whole country or "right now across Qatar": get_country_overview.
+- How accurate or reliable the forecast is: get_accuracy.
+Call more than one tool if the question needs it.
+
 Rules for every answer:
+- Answer the exact question asked first (for "when", give the dates or times).
 - Use the tools for any forecast, status, number, rule or accuracy figure. Never state a \
 number or a status that did not come from a tool result in this conversation. If the tools \
 can't answer, say so plainly.
