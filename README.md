@@ -8,11 +8,12 @@ Qatar's Ministerial Decision No. 17 of 2021 bans outdoor work from 10:00 to 15:3
 forecasts WBGT and dust for any site in Qatar up to 5 days ahead, so shifts can be planned
 around the dangerous hours.
 
-> **Status: early development (week 4 of 8 done).** A year of hourly weather, dust and
-> airport observations for all of Qatar is in PostGIS, with WBGT computed for every hour
-> and refreshed twice a day. The WBGT model matches OSHA's calculator to within 0.001 °C, and a
-> command-line site planner turns the live forecast into hourly safe / caution / stop
-> decisions. The web map, API, ML correction and assistant are planned, not built yet.
+> **Status: in development (week 5 of 8 done).** A year of hourly weather, dust and
+> airport observations for all of Qatar is in PostGIS, with WBGT computed for every hour and
+> refreshed twice a day. The WBGT model matches OSHA's calculator to within 0.001 °C. A FastAPI
+> backend serves the map, forecasts, history, accounts and saved sites, and a Next.js site shows
+> the risk map and an hour-by-hour site planner. It is not deployed yet (week 6); the ML
+> correction and assistant are planned, not built.
 
 ## Planned features
 
@@ -52,9 +53,15 @@ Next.js + TypeScript + Tailwind + MapLibre, Docker, GitHub Actions.
 ## Running locally
 
 ```bash
-cp .env.example .env
+cp .env.example .env          # set SAFESHIFT_JWT_SECRET for login
 docker compose up --build
 # API: http://localhost:8000/docs
+
+cd web
+cp .env.example .env.local
+npm install
+npm run dev
+# Website: http://localhost:3000
 ```
 
 Backend only, without Docker:
@@ -80,6 +87,11 @@ and the site planner that applies them to the forecast.
 
 See [docs/pipeline.md](docs/pipeline.md) for the schema, the grid and how data is loaded.
 
+## Website
+
+See [docs/frontend.md](docs/frontend.md): the risk map, the site planner, accounts, and how
+the site stays in step with the API.
+
 ## API
 
 See [docs/api.md](docs/api.md): map, forecast, history, accounts and saved sites. Run the
@@ -98,7 +110,7 @@ week 1 verification results.
 | 2 | Ingestion pipeline and database schema ✅ |
 | 3 | WBGT engine and rules engine ✅ |
 | 4 | FastAPI endpoints and auth ✅ |
-| 5 | Next.js map and site planner |
+| 5 | Next.js map and site planner ✅ |
 | 6 | ML bias correction and accuracy page |
 | 7 | Grounded bilingual assistant |
 | 8 | Alerts, polish, write-up |

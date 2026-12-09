@@ -37,6 +37,39 @@ jobs:
         run: mypy src
       - name: Test (unit + PostGIS integration)
         run: pytest -q
+      - name: OpenAPI description is up to date
+        run: |
+          python -m safeshift.api.openapi_export > ../web/openapi.json
+          git diff --exit-code ../web/openapi.json || {
+            echo "::error::web/openapi.json is out of date. Run: python -m safeshift.api.openapi_export > ../web/openapi.json, then npm run gen:api in web/"
+            exit 1
+          }
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: API types match openapi.json
+        run: npm run gen:api && git diff --exit-code src/lib/api-types.ts
+      - name: Lint
+        run: npx eslint --max-warnings 0
+      - name: Type check
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
 
   docker:
     runs-on: ubuntu-latest
