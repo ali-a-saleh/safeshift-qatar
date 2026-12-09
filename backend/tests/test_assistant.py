@@ -117,7 +117,11 @@ def test_answers_from_a_tool_result(db: Engine) -> None:
         call("get_site_forecast", {"place": "لوسيل"}), reply("Lusail: stop at the third hour.")
     )
     a = ask(
-        db, [{"role": "user", "content": "متى أتوقف عن العمل في لوسيل؟"}], api_key="k", model="m"
+        db,
+        [{"role": "user", "content": "متى أتوقف عن العمل في لوسيل؟"}],
+        api_key="k",
+        model="m",
+        thinking_level="minimal",
     )
     assert a.text == "Lusail: stop at the third hour."
     assert a.sources == ["Site forecast"]
