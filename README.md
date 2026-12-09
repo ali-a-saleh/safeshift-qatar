@@ -8,7 +8,7 @@ Qatar's Ministerial Decision No. 17 of 2021 bans outdoor work from 10:00 to 15:3
 forecasts WBGT and dust for any site in Qatar up to 5 days ahead, so shifts can be planned
 around the dangerous hours.
 
-> **Status: early development (week 3 of 8 done).** A year of hourly weather, dust and
+> **Status: early development (week 4 of 8 done).** A year of hourly weather, dust and
 > airport observations for all of Qatar is in PostGIS, with WBGT computed for every hour
 > and refreshed twice a day. The WBGT model matches OSHA's calculator to within 0.001 °C, and a
 > command-line site planner turns the live forecast into hourly safe / caution / stop
@@ -80,6 +80,11 @@ and the site planner that applies them to the forecast.
 
 See [docs/pipeline.md](docs/pipeline.md) for the schema, the grid and how data is loaded.
 
+## API
+
+See [docs/api.md](docs/api.md): map, forecast, history, accounts and saved sites. Run the
+backend and open `/docs` for interactive documentation.
+
 ## Data
 
 See [docs/data-sources.md](docs/data-sources.md) for every source, its licence and the
@@ -92,7 +97,7 @@ week 1 verification results.
 | 1 | Verify data access; repo, Docker Compose, CI ✅ |
 | 2 | Ingestion pipeline and database schema ✅ |
 | 3 | WBGT engine and rules engine ✅ |
-| 4 | FastAPI endpoints and auth |
+| 4 | FastAPI endpoints and auth ✅ |
 | 5 | Next.js map and site planner |
 | 6 | ML bias correction and accuracy page |
 | 7 | Grounded bilingual assistant |

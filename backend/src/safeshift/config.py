@@ -20,6 +20,12 @@ class Settings(BaseSettings):
     http_timeout_seconds: float = 60.0
     waqi_token: str | None = None
 
+    # API
+    jwt_secret: str | None = None  # required for login; set SAFESHIFT_JWT_SECRET
+    jwt_expire_minutes: int = 60 * 24
+    cors_origins: list[str] = ["http://localhost:3000"]
+    max_sites_per_user: int = 25
+
     @field_validator("database_url")
     @classmethod
     def _use_psycopg_driver(cls, url: str) -> str:
