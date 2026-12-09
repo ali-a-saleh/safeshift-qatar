@@ -104,7 +104,7 @@ def plan_site(engine: Engine, lat: float, lon: float, *, now: datetime | None = 
         rows = conn.execute(
             text(
                 """
-                SELECT ts, wbgt, issued_at FROM weather_forecast
+                SELECT ts, GREATEST(wbgt, wbgt_corrected) AS wbgt, issued_at FROM weather_forecast
                 WHERE point_id = :pid AND ts >= :start
                 ORDER BY ts
                 """

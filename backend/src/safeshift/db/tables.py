@@ -74,6 +74,7 @@ weather_forecast = Table(
     Column("issued_at", DateTime(timezone=True), nullable=False),
     *(Column(c, REAL) for c in WEATHER_COLUMNS),
     *(Column(c, REAL) for c in WBGT_COLUMNS),
+    Column("wbgt_corrected", REAL),
 )
 
 wbgt_hourly = Table(

@@ -132,6 +132,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("summary", help="print what the database holds")
     sub.add_parser("reset-wbgt", help="delete all stored WBGT (before recomputing)")
     sub.add_parser("wbgt-report", help="hours over 32.1 °C and extremes per month")
+    sub.add_parser(
+        "correct-forecasts",
+        help="train the airport-calibrated correction, test it and apply it if it passes",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "migrate":
@@ -166,6 +170,11 @@ def main(argv: list[str] | None = None) -> int:
                     if detail
                     else f"{month}  {over} point-hours > 32.1 °C ({pct}%)"
                 )
+        return 0
+    if args.command == "correct-forecasts":
+        from safeshift.ml.correction import run  # needs the [ml] extra
+
+        run(engine)
         return 0
     if args.command == "compute-wbgt":
         ds = Dataset.REANALYSIS if args.dataset == "reanalysis" else Dataset.HISTORICAL_FORECAST

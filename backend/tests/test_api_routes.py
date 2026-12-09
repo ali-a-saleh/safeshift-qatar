@@ -326,3 +326,37 @@ def test_map_series_flags_summer_ban_hours(clean_data: Engine, grid: dict[str, i
     s = map_series(clean_data, now=noon - timedelta(hours=4))
     assert s.ban == [False, True]  # 08:00 is allowed, 12:00 is in the ban
     assert set(s.status[1]) == {2}
+
+
+def test_correction_can_raise_but_never_lower_the_status(
+    client: TestClient, clean_data: Engine
+) -> None:
+    store_forecast(clean_data, [29.0, 33.0])
+    with clean_data.begin() as conn:
+        # Hour 1: correction says hotter (31.5 > 29) -> caution. Hour 2: says cooler -> ignored.
+        conn.execute(
+            text(
+                "UPDATE weather_forecast SET wbgt_corrected = CASE WHEN wbgt < 30 THEN 31.5 "
+                "ELSE 30.0 END"
+            )
+        )
+    hours = client.get("/forecast", params=DOHA).json()["hours"]
+    assert hours[0]["wbgt"] == 31.5 and hours[0]["wbgt_forecast"] == 29.0
+    assert "wbgt_near_limit" in hours[0]["reasons"]
+    assert hours[1]["wbgt"] == 33.0 and hours[1]["wbgt_corrected"] == 30.0
+    assert hours[1]["status"] == "stop"
+    series = client.get("/map/series").json()
+    assert series["wbgt"][0][0] == 31.5
+
+
+def test_accuracy_endpoint(client: TestClient, clean_data: Engine) -> None:
+    assert client.get("/accuracy").status_code == 404
+    with clean_data.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO model_run (deployed, reason, report) "
+                "VALUES (false, 'not enough paired data to train and test', '{\"rows\": 0}')"
+            )
+        )
+    body = client.get("/accuracy").json()
+    assert body["deployed"] is False and body["report"] == {"rows": 0}

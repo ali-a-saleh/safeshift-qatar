@@ -88,6 +88,21 @@ def forecast(engine: EngineDep, lat: schemas.Lat, lon: schemas.Lon) -> schemas.F
         raise _outside_qatar(exc) from exc
 
 
+@router.get("/accuracy", response_model=schemas.AccuracyOut, tags=["accuracy"])
+def accuracy(engine: EngineDep) -> schemas.AccuracyOut:
+    """How the airport-calibrated correction did on its test period, and whether it is used."""
+    with engine.connect() as conn:
+        row = conn.execute(
+            text(
+                "SELECT created_at, deployed, reason, report FROM model_run "
+                "ORDER BY id DESC LIMIT 1"
+            )
+        ).one_or_none()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "the correction has not run yet")
+    return schemas.AccuracyOut(**row._mapping)
+
+
 @router.get("/history", response_model=schemas.HistoryOut, tags=["history"])
 def history(
     engine: EngineDep, lat: schemas.Lat, lon: schemas.Lon, start: date, end: date

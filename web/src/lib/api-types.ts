@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/accuracy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accuracy
+         * @description How the airport-calibrated correction did on its test period, and whether it is used.
+         */
+        get: operations["accuracy_accuracy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -252,6 +272,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccuracyOut
+         * @description The latest forecast-correction run: whether it is in use and its test-period results.
+         */
+        AccuracyOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deployed */
+            deployed: boolean;
+            /** Reason */
+            reason: string;
+            /**
+             * Report
+             * @description Training and test periods, and errors for each variant on the test period
+             */
+            report: {
+                [key: string]: unknown;
+            };
+        };
         /** DayOut */
         DayOut: {
             /** Caution Hours */
@@ -394,9 +436,19 @@ export interface components {
             time: string;
             /**
              * Wbgt
-             * @description Outdoor WBGT, °C
+             * @description Outdoor WBGT used for the status, °C: the higher of the raw and the airport-calibrated forecast
              */
             wbgt: number | null;
+            /**
+             * Wbgt Corrected
+             * @description WBGT after the airport-calibrated correction, °C (null when not in use)
+             */
+            wbgt_corrected?: number | null;
+            /**
+             * Wbgt Forecast
+             * @description WBGT from the raw forecast, °C
+             */
+            wbgt_forecast?: number | null;
             /**
              * Wind
              * @description Wind speed at 10 m, m/s
@@ -552,6 +604,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    accuracy_accuracy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccuracyOut"];
+                };
+            };
+        };
+    };
     login_auth_login_post: {
         parameters: {
             query?: never;

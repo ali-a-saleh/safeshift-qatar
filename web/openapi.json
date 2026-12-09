@@ -1,6 +1,38 @@
 {
   "components": {
     "schemas": {
+      "AccuracyOut": {
+        "description": "The latest forecast-correction run: whether it is in use and its test-period results.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "deployed": {
+            "title": "Deployed",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "report": {
+            "additionalProperties": true,
+            "description": "Training and test periods, and errors for each variant on the test period",
+            "title": "Report",
+            "type": "object"
+          }
+        },
+        "required": [
+          "created_at",
+          "deployed",
+          "reason",
+          "report"
+        ],
+        "title": "AccuracyOut",
+        "type": "object"
+      },
       "DayOut": {
         "properties": {
           "caution_hours": {
@@ -341,8 +373,32 @@
                 "type": "null"
               }
             ],
-            "description": "Outdoor WBGT, \u00b0C",
+            "description": "Outdoor WBGT used for the status, \u00b0C: the higher of the raw and the airport-calibrated forecast",
             "title": "Wbgt"
+          },
+          "wbgt_corrected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "WBGT after the airport-calibrated correction, \u00b0C (null when not in use)",
+            "title": "Wbgt Corrected"
+          },
+          "wbgt_forecast": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "WBGT from the raw forecast, \u00b0C",
+            "title": "Wbgt Forecast"
           },
           "wind": {
             "anyOf": [
@@ -725,6 +781,28 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/accuracy": {
+      "get": {
+        "description": "How the airport-calibrated correction did on its test period, and whether it is used.",
+        "operationId": "accuracy_accuracy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccuracyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Accuracy",
+        "tags": [
+          "accuracy"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "operationId": "login_auth_login_post",

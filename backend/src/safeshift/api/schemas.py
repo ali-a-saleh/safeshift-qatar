@@ -29,7 +29,14 @@ class HourOut(BaseModel):
     time: datetime = Field(description="Start of the hour, Qatar time")
     status: StatusName
     reasons: list[str]
-    wbgt: float | None = Field(description="Outdoor WBGT, °C")
+    wbgt: float | None = Field(
+        description="Outdoor WBGT used for the status, °C: the higher of the raw and the "
+        "airport-calibrated forecast"
+    )
+    wbgt_forecast: float | None = Field(None, description="WBGT from the raw forecast, °C")
+    wbgt_corrected: float | None = Field(
+        None, description="WBGT after the airport-calibrated correction, °C (null when not in use)"
+    )
     temperature: float | None = Field(description="Air temperature at 2 m, °C")
     humidity: float | None = Field(description="Relative humidity, %")
     wind: float | None = Field(description="Wind speed at 10 m, m/s")
@@ -159,3 +166,14 @@ class SiteOut(BaseModel):
     lat: float
     lon: float
     created_at: datetime
+
+
+class AccuracyOut(BaseModel):
+    """The latest forecast-correction run: whether it is in use and its test-period results."""
+
+    created_at: datetime
+    deployed: bool
+    reason: str
+    report: dict[str, Any] = Field(
+        description="Training and test periods, and errors for each variant on the test period"
+    )

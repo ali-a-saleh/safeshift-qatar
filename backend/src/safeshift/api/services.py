@@ -61,7 +61,9 @@ def forecast_for(
         rows = conn.execute(
             text(
                 """
-                SELECT f.ts, f.issued_at, f.wbgt, f.temperature_2m, f.relative_humidity_2m,
+                SELECT f.ts, f.issued_at, GREATEST(f.wbgt, f.wbgt_corrected) AS wbgt,
+                       f.wbgt AS wbgt_forecast, f.wbgt_corrected,
+                       f.temperature_2m, f.relative_humidity_2m,
                        f.wind_speed_10m, f.shortwave_radiation, a.dust
                 FROM weather_forecast f
                 LEFT JOIN air_quality_hourly a ON a.point_id = :aq AND a.ts = f.ts
@@ -83,6 +85,8 @@ def forecast_for(
                 status=STATUS_NAME[int(d.status)],
                 reasons=d.reasons,
                 wbgt=_round(r.wbgt),
+                wbgt_forecast=_round(r.wbgt_forecast),
+                wbgt_corrected=_round(r.wbgt_corrected),
                 temperature=_round(r.temperature_2m),
                 humidity=_round(r.relative_humidity_2m, 0),
                 wind=_round(r.wind_speed_10m),
@@ -141,7 +145,8 @@ def map_series(engine: Engine, now: datetime | None = None) -> schemas.MapSeries
         rows = conn.execute(
             text(
                 """
-                SELECT f.ts, f.issued_at, g.id, g.lat, g.lon, f.wbgt
+                SELECT f.ts, f.issued_at, g.id, g.lat, g.lon,
+                       GREATEST(f.wbgt, f.wbgt_corrected) AS wbgt
                 FROM weather_forecast f JOIN grid_point g ON g.id = f.point_id
                 WHERE f.ts >= :s ORDER BY f.ts, g.id
                 """
@@ -182,7 +187,8 @@ def map_at(engine: Engine, when: datetime) -> schemas.FeatureCollection | None:
         rows = conn.execute(
             text(
                 """
-                SELECT g.id, g.lat, g.lon, g.on_land, f.wbgt, f.temperature_2m,
+                SELECT g.id, g.lat, g.lon, g.on_land, GREATEST(f.wbgt, f.wbgt_corrected) AS wbgt,
+                       f.temperature_2m,
                        f.relative_humidity_2m
                 FROM weather_forecast f JOIN grid_point g ON g.id = f.point_id
                 WHERE f.ts = :ts ORDER BY g.id

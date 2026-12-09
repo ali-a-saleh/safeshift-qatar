@@ -19,6 +19,7 @@ on:
           - compute-wbgt-reanalysis
           - compute-wbgt-historical-forecast
           - refresh-forecasts
+          - correct-forecasts
           - wbgt-report
           - plan-site
           - reset-wbgt
@@ -61,13 +62,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install .
+      - run: pip install ".[ml]"
       - name: Daily refresh
         if: github.event_name == 'schedule'
         run: |
           safeshift-ingest migrate
           safeshift-ingest refresh-forecasts
           safeshift-ingest backfill-stations --start "$(date -u -d '3 days ago' +%F)" --end "$(date -u +%F)"
+          # Retrain the airport-calibrated correction and apply it to the new forecast.
+          safeshift-ingest correct-forecasts
       - name: Manual job
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -86,7 +89,8 @@ jobs:
             backfill-stations) safeshift-ingest backfill-stations --start "$START" --end "$END" ;;
             compute-wbgt-reanalysis) safeshift-ingest compute-wbgt --dataset reanalysis --start "$START" --end "$END" ;;
             compute-wbgt-historical-forecast) safeshift-ingest compute-wbgt --dataset historical-forecast --start "$START" --end "$END" ;;
-            refresh-forecasts) safeshift-ingest refresh-forecasts ;;
+            refresh-forecasts) safeshift-ingest refresh-forecasts && safeshift-ingest correct-forecasts ;;
+            correct-forecasts) safeshift-ingest migrate && safeshift-ingest correct-forecasts ;;
             wbgt-report) safeshift-ingest wbgt-report ;;
             plan-site) safeshift-ingest plan-site --lat "$LAT" --lon "$LON" ;;
             reset-wbgt) safeshift-ingest reset-wbgt ;;

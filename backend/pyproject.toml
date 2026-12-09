@@ -22,6 +22,11 @@ dependencies = [
 safeshift-ingest = "safeshift.ingest.cli:main"
 
 [project.optional-dependencies]
+# Forecast correction (runs in the GitHub Actions refresh job, not in the API image).
+ml = [
+    "scikit-learn>=1.5",
+    "pandas>=2.2",
+]
 dev = [
     "pytest>=8",
     "respx>=0.21",
@@ -50,3 +55,8 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+# Libraries without type information (used only by the forecast correction).
+module = ["pandas", "pandas.*", "sklearn", "sklearn.*"]
+ignore_missing_imports = true
