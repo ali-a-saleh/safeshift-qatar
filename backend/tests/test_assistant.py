@@ -101,6 +101,14 @@ def test_site_forecast_tool(db: Engine) -> None:
     assert out["times_are"].startswith("Qatar time")
 
 
+def test_windows_ending_at_midnight_read_24_00() -> None:
+    from safeshift.assistant.tools import _until
+    from safeshift.rules import QATAR_TZ
+
+    assert _until(datetime(2026, 12, 10, 0, 0, tzinfo=QATAR_TZ)) == "2026-12-09 24:00"
+    assert _until(datetime(2026, 12, 10, 15, 0, tzinfo=QATAR_TZ)) == "2026-12-10 15:00"
+
+
 def test_rules_and_accuracy_tools(db: Engine) -> None:
     rules = " ".join(get_rules(db, {}, NOW)["rules"])
     assert "32.1" in rules and "10:00-15:30" in rules

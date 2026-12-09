@@ -12,7 +12,7 @@ import re
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Engine, text
@@ -177,6 +177,14 @@ def _place_label(args: dict[str, Any]) -> tuple[str, float, float]:
     raise ToolError("Give a place name or latitude and longitude.")
 
 
+def _until(end: datetime) -> str:
+    """End of a window; midnight is written as 24:00 of the day before, as on the site."""
+    local = end.astimezone(QATAR_TZ)
+    if local.hour == 0 and local.minute == 0:
+        return f"{(local - timedelta(days=1)):%Y-%m-%d} 24:00"
+    return f"{local:%Y-%m-%d %H:%M}"
+
+
 def get_site_forecast(engine: Engine, args: dict[str, Any], now: datetime) -> dict[str, Any]:
     label, lat, lon = _place_label(args)
     try:
@@ -221,7 +229,7 @@ def get_site_forecast(engine: Engine, args: dict[str, Any], now: datetime) -> di
                 if d.longest_safe_window is None
                 else {
                     "from": d.longest_safe_window.start.strftime("%Y-%m-%d %H:%M"),
-                    "until": d.longest_safe_window.end.strftime("%Y-%m-%d %H:%M"),
+                    "until": _until(d.longest_safe_window.end),
                 },
             }
             for d in f.days

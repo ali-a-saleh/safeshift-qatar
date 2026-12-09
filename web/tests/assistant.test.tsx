@@ -46,6 +46,8 @@ describe("Assistant", () => {
     await userEvent.type(box, "وماذا عن الغد؟{Enter}");
     const reply = await screen.findByText("آمن طوال اليوم.");
     expect(reply.closest("[dir]")).toHaveAttribute("dir", "auto");
+    // No English text inside the bubble ahead of the Arabic, or the browser would pick left-to-right.
+    expect(reply.closest("div[dir]")?.textContent?.trim().startsWith("آمن")).toBe(true);
     const body = JSON.parse(String(fetchMock.mock.calls[1][1].body));
     expect(body.messages.map((m: { role: string }) => m.role)).toEqual(["user", "assistant", "user"]);
   });

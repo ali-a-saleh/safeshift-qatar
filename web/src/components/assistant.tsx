@@ -48,13 +48,15 @@ export function Formatted({ text }: { text: string }) {
         .filter((b) => b.lines.length)
         .map((b, i) =>
           b.list ? (
-            <ul key={i} className="my-2 list-disc space-y-1 ps-5">
+            <ul key={i} dir="auto" className="my-2 list-disc space-y-1 ps-5">
               {b.lines.map((l, j) => (
-                <li key={j}>{bold(l)}</li>
+                <li key={j} dir="auto">
+                  {bold(l)}
+                </li>
               ))}
             </ul>
           ) : (
-            <p key={i} className="my-2 first:mt-0 last:mb-0">
+            <p key={i} dir="auto" className="my-2 first:mt-0 last:mb-0">
               {b.lines.map((l, j) => (
                 <Fragment key={j}>
                   {j > 0 && <br />}
@@ -123,6 +125,8 @@ export function Assistant() {
       <ol className="flex flex-col gap-4" aria-live="polite">
         {turns.map((t, i) => (
           <li key={i} className={t.role === "user" ? "self-end" : "self-start"}>
+            {/* Outside the bubble: this English label would otherwise set the bubble's direction. */}
+            <span className="sr-only">{t.role === "user" ? "You:" : "SafeShift:"}</span>
             <div
               dir="auto"
               className={
@@ -131,7 +135,6 @@ export function Assistant() {
                   : "max-w-[42rem] rounded-lg border border-rule bg-white px-4 py-3 text-[17px] leading-relaxed"
               }
             >
-              <span className="sr-only">{t.role === "user" ? "You: " : "SafeShift: "}</span>
               {t.role === "user" ? t.content : <Formatted text={t.content} />}
             </div>
             {t.sources && t.sources.length > 0 && (
