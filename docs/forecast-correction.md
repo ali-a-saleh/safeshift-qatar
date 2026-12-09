@@ -26,23 +26,23 @@ reanalysis estimate of sunshine at that point, because airports don't measure su
 - When deployed, decisions use the higher of raw and corrected WBGT: the correction can raise
   a warning but never lower one. That also makes it safe to apply away from Doha.
 
-## First result (9 December 2026)
+## Result (9 December 2026)
 
-4,361 test hours, 13,130 training hours (that run's training also included 1 December, a
-day after the test period; fixed straight after, so later runs train only on hours before
-1 September).
+4,361 test hours (1 September to 30 November), 13,124 training hours (1 December 2025 to 31
+August 2026). An earlier run that day also trained on 1 December 2026, a day after the test
+period; that was fixed and the numbers barely changed.
 
 | Version | WBGT MAE | Temperature MAE | Dewpoint MAE | Missed stop hours | Early stops |
 | --- | --- | --- | --- | --- | --- |
 | Raw forecast | 0.82 °C | 1.10 °C | 1.71 °C | 82 of 610 | 194 |
-| Average error by hour | 1.02 °C | 1.07 °C | 1.67 °C | 45 | 255 |
-| Gradient boosting | 0.90 °C | 0.91 °C | 1.66 °C | 80 | 200 |
-| Higher of raw and boosting | 0.92 °C | 0.86 °C | 1.66 °C | 64 | 226 |
+| Average error by hour | 1.02 °C | 1.08 °C | 1.67 °C | 45 | 255 |
+| Gradient boosting | 0.90 °C | 0.91 °C | 1.68 °C | 81 | 199 |
+| Higher of raw and boosting | 0.92 °C | 0.86 °C | 1.68 °C | 66 | 222 |
 
 The correction was **not deployed**. What the numbers say:
 
 - The model did learn its targets: temperature error fell 17% and the temperature bias went
-  from −0.75 °C to +0.12 °C.
+  from −0.75 °C to near zero.
 - But WBGT error isn't driven by temperature and dewpoint here. The raw forecast's WBGT is
   already 0.8–1.0 °C too high between 10:00 and 15:00, peaking with the sun, which points to
   sunshine and wind. Correcting temperature upward made WBGT hotter still.
