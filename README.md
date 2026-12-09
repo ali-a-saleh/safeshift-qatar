@@ -10,7 +10,7 @@ around the dangerous hours.
 
 > **Status: early development (week 3 of 8 done).** A year of hourly weather, dust and
 > airport observations for all of Qatar is in PostGIS, with WBGT computed for every hour
-> and refreshed daily. The WBGT model matches OSHA's calculator to within 0.001 °C, and a
+> and refreshed twice a day. The WBGT model matches OSHA's calculator to within 0.001 °C, and a
 > command-line site planner turns the live forecast into hourly safe / caution / stop
 > decisions. The web map, API, ML correction and assistant are planned, not built yet.
 

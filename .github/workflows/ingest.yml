@@ -36,7 +36,9 @@ on:
         description: Longitude, for plan-site
         default: "51.5310"
   schedule:
-    - cron: "41 2 * * *" # 05:41 Qatar time
+    # Twice a day: GitHub runs free scheduled jobs late (8-11 h observed in Dec 2026),
+    # so a second run keeps the forecast fresh. 05:41 and 17:41 Qatar time.
+    - cron: "41 2,14 * * *"
 
 concurrency:
   group: ingest

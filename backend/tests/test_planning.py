@@ -76,6 +76,8 @@ def test_summer_day_plan(clean_data: Engine, grid: dict[str, int]) -> None:
     assert day.best_window == (DAY_START + timedelta(hours=5), DAY_START + timedelta(hours=8))
 
     report = format_plan(plan)
+    assert not plan.is_stale  # issued 3 hours before
+    assert "WARNING" not in report
     assert "6 safe, 2 caution, 7 stop" in report
     assert "05h ...c.XXXXXXXc.." in report
     assert "longest safe window 05:00-08:00" in report
@@ -96,3 +98,12 @@ def test_window_text_at_midnight() -> None:
     four = DAY_START + timedelta(hours=4)
     assert format_window(day, (four, DAY_START + timedelta(days=1))) == "04:00-24:00"
     assert format_window(day, (four, four + timedelta(hours=3))) == "04:00-07:00"
+
+
+def test_old_forecast_is_flagged(clean_data: Engine, grid: dict[str, int]) -> None:
+    point = nearest_grid_point(clean_data, *DOHA)
+    _store_forecast(clean_data, point.point_id, {h: 25.0 for h in range(0, 24)})
+    # The stored forecast was issued at 21:00 the evening before; a day later it is old.
+    plan = plan_site(clean_data, *DOHA, now=DAY_START + timedelta(hours=22))
+    assert plan.is_stale
+    assert "more than 18 hours old" in format_plan(plan)

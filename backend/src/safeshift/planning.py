@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import Engine, text
 
@@ -20,6 +20,7 @@ from safeshift.ingest.grid_setup import WEATHER_GRID
 from safeshift.rules import QATAR_TZ, Decision, Status, assess_hour, longest_safe_window
 
 MAX_DISTANCE_KM = 15.0  # farther than this from every grid point means outside Qatar
+STALE_AFTER = timedelta(hours=18)  # forecasts refresh twice a day; older means a missed run
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,11 @@ class SitePlan:
     grid: GridMatch
     issued_at: datetime | None
     days: list[DayPlan]
+    generated_at: datetime
+
+    @property
+    def is_stale(self) -> bool:
+        return self.issued_at is not None and self.generated_at - self.issued_at > STALE_AFTER
 
 
 def nearest_grid_point(engine: Engine, lat: float, lon: float) -> GridMatch:
@@ -92,7 +98,8 @@ def nearest_grid_point(engine: Engine, lat: float, lon: float) -> GridMatch:
 def plan_site(engine: Engine, lat: float, lon: float, *, now: datetime | None = None) -> SitePlan:
     """Hour-by-hour decisions for the rest of the forecast, grouped by Qatar date."""
     grid = nearest_grid_point(engine, lat, lon)
-    start = (now or datetime.now(UTC)).replace(minute=0, second=0, microsecond=0)
+    generated_at = now or datetime.now(UTC)
+    start = generated_at.replace(minute=0, second=0, microsecond=0)
     with engine.connect() as conn:
         rows = conn.execute(
             text(
@@ -119,7 +126,7 @@ def plan_site(engine: Engine, lat: float, lon: float, *, now: datetime | None = 
         for d, items in sorted(by_day.items())
     ]
     issued = rows[0].issued_at.astimezone(QATAR_TZ) if rows else None
-    return SitePlan((lat, lon), grid, issued, days)
+    return SitePlan((lat, lon), grid, issued, days, generated_at)
 
 
 def format_window(day: date, window: tuple[datetime, datetime]) -> str:
@@ -141,6 +148,8 @@ def format_plan(plan: SitePlan) -> str:
         if plan.issued_at
         else "No forecast stored for this point",
     ]
+    if plan.is_stale:
+        lines.append("WARNING: this forecast is more than 18 hours old; a refresh was missed.")
     symbol = {Status.SAFE: ".", Status.CAUTION: "c", Status.STOP: "X"}
     for day in plan.days:
         c = day.counts
