@@ -41,8 +41,8 @@ export default function About() {
         </h1>
         <p className="mt-4 max-w-[62ch] text-xl leading-relaxed text-ink-soft">
           Qatar&apos;s law stops outdoor work when heat stress gets too high, but supervisors
-          usually find out on the day. SafeShift forecasts it hour by hour for the next three
-          days, so shifts can be planned around the dangerous hours.
+          usually find out on the day. SafeShift forecasts it hour by hour up to six days ahead,
+          so shifts can be planned around the dangerous hours.
         </p>
 
         <section className="mt-14">

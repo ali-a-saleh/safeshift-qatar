@@ -2,6 +2,8 @@
 
 Heat-stress and dust forecasting for outdoor work in Qatar.
 
+**Live site: https://safeshift-qatar.vercel.app** (API: https://safeshift-api.onrender.com/docs)
+
 Qatar's Ministerial Decision No. 17 of 2021 bans outdoor work from 10:00 to 15:30 between
 1 June and 15 September, and requires work to stop whenever the wet-bulb globe temperature
 (WBGT) at a site exceeds 32.1 °C. Supervisors usually find out on the day. SafeShift
@@ -12,8 +14,9 @@ around the dangerous hours.
 > airport observations for all of Qatar is in PostGIS, with WBGT computed for every hour and
 > refreshed twice a day. The WBGT model matches OSHA's calculator to within 0.001 °C. A FastAPI
 > backend serves the map, forecasts, history, accounts and saved sites, and a Next.js site shows
-> the risk map and an hour-by-hour site planner. It is not deployed yet (week 6); the ML
-> correction and assistant are planned, not built.
+> the risk map and an hour-by-hour site planner. Both are deployed (see
+> [docs/deployment.md](docs/deployment.md)). The ML correction and assistant are planned, not
+> built.
 
 ## Planned features
 

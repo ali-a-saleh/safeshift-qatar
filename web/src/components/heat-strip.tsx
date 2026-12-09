@@ -1,6 +1,6 @@
 "use client";
 
-// The 72-hour heat strip along the bottom of the map: a chart and the time control at once.
+// The heat strip along the bottom of the map: a chart and the time control at once.
 // Each column is one hour. Its height and colour show the hottest WBGT anywhere in Qatar;
 // the band under it shows the worst work status; hatching marks the summer midday ban.
 // Drag or click to move through time; it is a keyboard slider too.

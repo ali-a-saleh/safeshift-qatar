@@ -1,6 +1,6 @@
 "use client";
 
-// Home page: the whole country's heat stress through the next three days.
+// Home page: the whole country's heat stress through the forecast.
 // Loaded only in the browser (map-loader.tsx) because MapLibre needs WebGL.
 
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -302,7 +302,7 @@ export default function Explorer() {
             </div>
           )}
           {pickedReading === null && verdict && (
-            <p className="mt-3 text-ink-soft">Tap anywhere on land to plan work there.</p>
+            <p className="mt-3 text-ink-soft">Click or tap anywhere on land to plan work there.</p>
           )}
           <button
             type="button"
