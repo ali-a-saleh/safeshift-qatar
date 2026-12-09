@@ -122,6 +122,15 @@ def plan_site(engine: Engine, lat: float, lon: float, *, now: datetime | None = 
     return SitePlan((lat, lon), grid, issued, days)
 
 
+def format_window(day: date, window: tuple[datetime, datetime]) -> str:
+    """'05:00-10:00', '04:00-24:00' when it runs to midnight, or 'all day'."""
+    start, end = window
+    if (start.hour, start.minute) == (0, 0) and end.date() > day:
+        return "all day"
+    end_text = "24:00" if end.date() > day else f"{end:%H:%M}"
+    return f"{start:%H:%M}-{end_text}"
+
+
 def format_plan(plan: SitePlan) -> str:
     """Plain-text report, as printed by the CLI."""
     g = plan.grid
@@ -141,7 +150,7 @@ def format_plan(plan: SitePlan) -> str:
             f"{day.day:%a %d %b}: {c[Status.SAFE]} safe, {c[Status.CAUTION]} caution, "
             f"{c[Status.STOP]} stop"
             + (f" | peak WBGT {peak[1]:.1f} °C at {peak[0]:%H:%M}" if peak else "")
-            + (f" | longest safe window {window[0]:%H:%M}-{window[1]:%H:%M}" if window else "")
+            + (f" | longest safe window {format_window(day.day, window)}" if window else "")
         )
         # One character per hour, starting at the first forecast hour of the day.
         first = day.hours[0].hour_start.hour

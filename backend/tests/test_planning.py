@@ -86,3 +86,13 @@ def test_past_hours_are_excluded(clean_data: Engine, grid: dict[str, int]) -> No
     _store_forecast(clean_data, point.point_id, {h: 25.0 for h in range(0, 24)})
     plan = plan_site(clean_data, *DOHA, now=DAY_START + timedelta(hours=20, minutes=30))
     assert [d.hour_start.hour for d in plan.days[0].hours] == [20, 21, 22, 23]
+
+
+def test_window_text_at_midnight() -> None:
+    from safeshift.planning import format_window
+
+    day = DAY_START.date()
+    assert format_window(day, (DAY_START, DAY_START + timedelta(days=1))) == "all day"
+    four = DAY_START + timedelta(hours=4)
+    assert format_window(day, (four, DAY_START + timedelta(days=1))) == "04:00-24:00"
+    assert format_window(day, (four, four + timedelta(hours=3))) == "04:00-07:00"
